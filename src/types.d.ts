@@ -26,3 +26,6 @@ interface Window {
   webkitAudioContext?: typeof AudioContext;
   __ytm?: object;
 }
+
+declare const __APP_VERSION__: string;   // from package.json, set at build time
+declare const __APP_BUILD__: string;     // version + commit, set at build time

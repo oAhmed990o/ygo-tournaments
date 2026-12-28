@@ -1,7 +1,7 @@
 // What every button does, plus the click/keyboard listeners and the full-page redraw.
 import { app, fresh, newId, norm, now, rosterAdd, rosterList, ui, undoRedo } from './state.js';
 import { draftFrom, newDraft, playedMap, render, standingsCSV } from './views.js';
-import { activeCount, canLink, cutTarget, download, linkHandle, save, stamp, store, totalRounds } from './storage.js';
+import { activeCount, canLink, cutTarget, download, flushNow, linkHandle, save, stamp, store, totalRounds } from './storage.js';
 import { cutRounds, key, pairRound, standings } from './engine.js';
 import { CID, RULES, joinLink, joinRoom, newPin, roomUrl, setDbAddr, setDev } from './sync.js';
 import { T_ROUND, advance, beep, clk, leftOf, tpFold } from './timer.js';
@@ -54,6 +54,8 @@ export const actions = {
   },
   restartAsk: () => { ui.modal = 'restart'; },
   dropAsk: () => { ui.modal = 'drop'; },
+  applyUpdate: () => { const w = ui.update; ui.update = null; ui.updating = true; flushNow(); if (w) w.postMessage('SKIP_WAITING'); },
+  laterUpdate: () => { ui.update = null; },
   titleTap: () => { const t = Date.now(); app.taps = app.taps.filter(x => t - x < 3000); app.taps.push(t); if (app.taps.length >= 5){ app.taps = []; setDev(!app.devMode); } },
   syncSetupOn: () => { ui.syncSetup = true; ui.syncMsg = ''; },
   syncSetupOff: () => { ui.syncSetup = false; ui.syncMsg = ''; },
@@ -188,4 +190,4 @@ export const actions = {
   }
 };
 
-export const VIEW = new Set(['restartAsk','dropAsk','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
+export const VIEW = new Set(['restartAsk','dropAsk','applyUpdate','laterUpdate','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);

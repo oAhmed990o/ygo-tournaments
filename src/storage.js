@@ -49,6 +49,19 @@ export async function linkHandle(h, load){
   save(); await writeOut();
 }
 
+// When a new version is published, the new offline worker waits; we show a message and switch on "Reload".
+function watchForUpdates(reg){
+  const offer = (w) => { if (!w || !navigator.serviceWorker.controller) return; ui.update = w; render(); };
+  if (reg.waiting) offer(reg.waiting);
+  reg.addEventListener('updatefound', () => {
+    const w = reg.installing; if (!w) return;
+    w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+  });
+  let reloading = false;
+  // only reload when the user chose "Reload" (not when the worker first installs on a first visit)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (ui.updating && !reloading){ reloading = true; location.reload(); } });
+  setInterval(() => reg.update().catch(() => {}), 30 * 60000);   // check for a new version every 30 minutes
+}
 export async function boot(){
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
   if (/^https?:$/.test(location.protocol) && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
@@ -65,7 +78,7 @@ export async function boot(){
         else { store.reconnect = true; render(); } } } catch(e){}
   }
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && !/claude|anthropic/.test(location.hostname)){
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(watchForUpdates).catch(() => {});
   }
 }
 

@@ -157,6 +157,8 @@ pre.rules{background:#0b0c10;border:2px solid #6d7077;padding:8px;font-size:12px
 .pin{font-size:54px;font-weight:700;letter-spacing:8px;color:var(--amber);text-shadow:var(--outline),0 0 14px rgba(219,160,58,.45);font-variant-numeric:tabular-nums;line-height:1.1}
 .code{font-size:18px;letter-spacing:2px;color:var(--amber)}
 .err{color:#ff8a98}
+.dev.stg{background:#5fb0ff}
+.toast.upd{display:flex;gap:10px;align-items:center;bottom:70px}
 .dev{font-size:11px;letter-spacing:1px;background:var(--amber);color:#1a1100;padding:1px 6px;vertical-align:middle;text-shadow:none}
 h1[data-a]{cursor:default;user-select:none;-webkit-user-select:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:#0b0c10;border:2px solid var(--amber);color:var(--text);padding:8px 16px;box-shadow:0 4px 14px #000c}

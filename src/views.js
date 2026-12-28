@@ -1,5 +1,5 @@
 // Screens: each function returns the HTML for one part of the app.
-import { app, norm, rosterList, ui } from './state.js';
+import { BUILD, STAGING, VERSION, app, norm, rosterList, ui } from './state.js';
 import { activeCount, canLink, champion, cutTarget, esc, fmtDate, nameOf, phase, roundDone, saveLabel, store, swissDone, tName, totalRounds, withT } from './storage.js';
 import { syncChip, syncEnsure, viewSync } from './sync.js';
 import { computeStats, cutRounds, key, standings, suggest } from './engine.js';
@@ -9,7 +9,7 @@ import { bigClock, clk, tick, tpAcc, tpOn, viewClock } from './timer.js';
 // ---------- Views ----------
 export function header(){
   const sub = app.S.name ? `<div class="tsub">${esc(app.S.name)}</div>` : '';
-  return `<header><div><h1 data-a="titleTap">Yugioh Tournament Manager${app.devMode ? ' <span class="dev">DEV</span>' : ''}</h1>${sub}</div><div class="hr">${syncChip()}${store.reconnect ? `<button class="btn sm pri" data-a="reconnect">Reconnect save file</button>` : (([c,l]) => `<span class="saved ${c}">${esc(l)}</span>`)(saveLabel())}<div class="badge">${phase()}</div></div></header>`;
+  return `<header><div><h1 data-a="titleTap">Yugioh Tournament Manager${STAGING ? ' <span class="dev stg">TEST VERSION</span>' : ''}${app.devMode ? ' <span class="dev">DEV</span>' : ''}</h1>${sub}</div><div class="hr">${syncChip()}${store.reconnect ? `<button class="btn sm pri" data-a="reconnect">Reconnect save file</button>` : (([c,l]) => `<span class="saved ${c}">${esc(l)}</span>`)(saveLabel())}<div class="badge">${phase()}</div></div></header>`;
 }
 
 export function tabs(){
@@ -172,8 +172,11 @@ export function viewCut(){
     <div class="bracket">${cols}</div></div>`;
 }
 
+export function updateBar(){
+  return ui.update ? `<div class="toast upd">A new version is available. <button class="btn sm pri" data-a="applyUpdate">Reload</button> <button class="btn sm" data-a="laterUpdate">Later</button></div>` : '';
+}
 export function viewRules(){
-  return `<div class="card rules"><h2>What this app does</h2>
+  return `<div class="card rules"><h2>What this app does</h2><p class="muted" style="margin-top:0">Version ${VERSION} (build ${BUILD}) · <a href="https://github.com/oAhmed990o/ygo-tournaments/blob/main/CHANGELOG.md" target="_blank" rel="noopener">what changed</a></p>
   <h3>From Konami’s Tournament Policy v2.5 (official text)</h3>
   <ul>
    <li>Win = 3 points, loss = 0. Draws no longer exist: a match nobody wins by time is a <b>double loss</b>.</li>
@@ -243,6 +246,6 @@ export function modal(){
 
 export function render(){
   const views = {tournaments:viewTournaments, players:viewPlayers, rounds:viewRounds, standings:viewStandings, cut:viewCut, rules:viewRules};
-  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
+  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + updateBar() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
   tick(); syncEnsure();
 }

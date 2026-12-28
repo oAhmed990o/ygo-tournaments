@@ -1,0 +1,42 @@
+# Publishes the app after the tests pass.
+#   main -> the live app     https://oahmed990o.github.io/ygo-tournaments/
+#   next -> the test version https://oahmed990o.github.io/ygo-tournaments/next/
+# Both are written to the gh-pages branch, which GitHub Pages serves.
+name: Deploy
+on:
+  push:
+    branches: [main, next]
+permissions:
+  contents: write
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Build
+        run: npm run build
+        env:
+          CHANNEL: ${{ github.ref_name == 'main' && 'live' || 'next' }}
+      - name: Browser tests (a failing test stops the deploy)
+        run: npm run test:e2e
+      - name: Publish
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          destination_dir: ${{ github.ref_name == 'main' && '.' || 'next' }}
+          keep_files: true
+          commit_message: "Deploy ${{ github.ref_name }} ${{ github.sha }}"

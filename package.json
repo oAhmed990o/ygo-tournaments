@@ -1,16 +1,17 @@
 {
   "name": "ygo-tournaments",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Yugioh Tournament Manager: Konami-style Swiss pairings, tie-breakers, top cut, round clock and live sync.",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/stamp-sw.mjs",
     "test": "npm run test:unit && npm run build && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -p jsconfig.json"
+    "typecheck": "tsc -p jsconfig.json",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",

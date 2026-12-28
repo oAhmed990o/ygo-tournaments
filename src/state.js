@@ -3,7 +3,12 @@
 /** @type {{DB: SaveData, S: Tournament, skew: number, actx: AudioContext | null, devMode: boolean, taps: number[]}} */
 export const app = /** @type {any} */ ({});   // values that are replaced while the app runs (open tournament, all data, …)
 // ---------- App state (many saved tournaments, all kept on this device) ----------
-export const LS = 'duel-tournament-v2', LS_OLD = 'duel-tournament-v1';
+// The test version (in /next/) keeps its own data, so trying things there never touches real tournaments.
+export const STAGING = /\/next\//.test(location.pathname);
+export const LS = 'duel-tournament-v2' + (STAGING ? '-next' : ''), LS_OLD = 'duel-tournament-v1';
+// Version shown in the app; replaced at build time (falls back when run without a build, e.g. in tests of the source).
+export const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+export const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 
 export const ui = {tab:'players', round:0, modal:null, modalId:null, err:'', backup:'', saved:true};
 
