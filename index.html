@@ -169,6 +169,7 @@ pre.rules{background:#0b0c10;border:2px solid #6d7077;padding:8px;font-size:12px
 .syncbox{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .syncbox .qr{background:#fff;padding:6px;border:2px solid var(--white);box-shadow:0 0 0 1px #000;width:220px;flex:none}
 .syncbox .qr svg{display:block;width:100%;height:auto}
+.pin{font-size:54px;font-weight:700;letter-spacing:8px;color:var(--amber);text-shadow:var(--outline),0 0 14px rgba(219,160,58,.45);font-variant-numeric:tabular-nums;line-height:1.1}
 .code{font-size:18px;letter-spacing:2px;color:var(--amber)}
 .err{color:#ff8a98}
 .dev{font-size:11px;letter-spacing:1px;background:var(--amber);color:#1a1100;padding:1px 6px;vertical-align:middle;text-shadow:none}
@@ -760,6 +761,7 @@ function viewRules(){
 }
 
 function viewTournaments(){
+  const topJoin = !devMode && !S.room;   // regular users: the Join box goes first
   const list = Object.values(DB.tournaments).sort((a,b) => b.updated - a.updated);
   const rows = list.map(T => {
     const ph = withT(T, phase), ch = withT(T, () => { const c = champion(); return c != null ? nameOf(c) : null; });
@@ -767,7 +769,7 @@ function viewTournaments(){
     return `<div class="trow ${cur?'cur':''}"><div><b>${esc(tName(T))}${cur?' <small>(open)</small>':''}</b><small>${T.players.length} players · ${ph}${ch?' · 🏆 '+ch:''} · edited ${fmtDate(T.updated)}</small></div>
       <div class="row">${cur?'':`<button class="btn sm" data-a="openT" data-id="${T.id}">Open</button>`}<button class="btn sm danger" data-a="delAsk" data-id="${T.id}">Delete</button></div></div>`;
   }).join('');
-  return `<div class="card"><h2>Saved tournaments (${list.length})</h2>
+  return (topJoin ? viewSync() : '') + `<div class="card"><h2>Saved tournaments (${list.length})</h2>
     <p class="muted" style="margin-top:0">Every change is saved automatically, even with no internet.</p>
     ${rows}
     <div class="row" style="margin-top:12px"><button class="btn pri" data-a="newT">＋ New tournament</button></div></div>
@@ -784,7 +786,7 @@ function viewTournaments(){
     </div>
     ${ui.fileMsg ? `<p class="muted" style="margin-bottom:0">${esc(ui.fileMsg)}</p>` : ''}
     <input type="file" id="openFileInput" accept=".json,application/json,text/plain" hidden>
-  </div>` + viewSync();
+  </div>` + (topJoin ? '' : viewSync());
 }
 
 function modal(){
@@ -819,7 +821,10 @@ function render(){
 const HOSTED = 'https://oahmed990o.github.io/ygo-tournaments/';
 const CID = Math.random().toString(36).slice(2, 10);   // this device, so it can ignore its own echoes
 var sync = {room:null, es:null, state:'off', lastJSON:'', timer:null, pending:false, applying:false};
-const syncDb = () => ((DB.sync && DB.sync.db) || '').replace(/\/+$/, '');
+// The organizer's database, built in so any device can join with a short code. Can be changed in developer mode.
+const DEFAULT_DB = '';
+const syncDb = () => ((DB.sync && DB.sync.db) || DEFAULT_DB).replace(/\/+$/, '');
+const PIN_TTL = 30 * 60000;   // a 6-digit join code works for 30 minutes; the device keeps syncing after that
 const roomUrl = (r, sub = '') => `${syncDb()}/rooms/${r}${sub}.json`;
 const inClaude = /claude|anthropic/.test(location.hostname);
 const content = t => { const c = {...t}; delete c.rev; delete c.by; delete c.updated; return JSON.stringify(c); };
@@ -891,7 +896,7 @@ function paintSync(){ const el = document.getElementById('syncchip'); if (el) el
 const syncStateText = () => ({live: sync.pending ? 'Connected · sending…' : 'Connected · everything is in sync', connecting:'Connecting…', offline:'No connection · changes are kept and sent when it comes back', denied:'The database refused access · check the rules (step 3)', off:'Not connected'})[sync.state] || '';
 const joinLink = () => ((/^https:$/.test(location.protocol) && !inClaude) ? location.origin + location.pathname : HOSTED) + '#join=' + S.room + '&db=' + encodeURIComponent(syncDb());
 function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(5, 3); } catch(e){ return ''; } }
-const RULES = '{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    "rooms": {\n      "$room": {\n        ".read": "$room.length >= 12",\n        ".write": "$room.length >= 12"\n      }\n    }\n  }\n}';
+const RULES = '{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    "rooms": {\n      "$room": {\n        ".read": "$room.length >= 12",\n        ".write": "$room.length >= 12"\n      }\n    },\n    "codes": {\n      "$code": {\n        ".read": "$code.length == 6",\n        ".write": "$code.length == 6"\n      }\n    }\n  }\n}';
 // Developer mode: Live sync setup is hidden from regular users.
 // Turn it on or off by tapping the app title 5 times (or by opening the app with #dev at the end of the address).
 let devMode = (() => { try { return localStorage.getItem('ytm-dev') === '1'; } catch(e){ return false; } })();
@@ -900,10 +905,12 @@ if (/(^|[#&])dev($|&)/.test(location.hash.slice(1))){ devMode = true; try { loca
 let taps = [];
 function toast(msg){ ui.toast = msg; clearTimeout(ui.toastT); ui.toastT = setTimeout(() => { ui.toast = ''; render(); }, 2500); }
 function viewSync(){
-  if (!devMode && !S.room) return '';   // regular users only see sync when they joined a shared tournament
-  const db = syncDb();
-  if (inClaude) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2><p class="muted" style="margin:0">Live sync works in the hosted app (${esc(HOSTED)}) and the installed Ubuntu/Windows app, not inside Claude.</p></div>`;
-  if (!db || ui.syncSetup) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2>
+  const db = syncDb(), msg = ui.syncMsg ? `<p class="${ui.syncErr?'err':'muted'}" style="margin-bottom:0">${esc(ui.syncMsg)}</p>` : '';
+  if (inClaude) return devMode ? `<div class="card"><h2>Live sync · phone ↔ laptop</h2><p class="muted" style="margin:0">Live sync works in the hosted app (${esc(HOSTED)}) and the installed Ubuntu/Windows app, not inside Claude.</p></div>` : '';
+  const joinBox = `<div class="row" style="margin-top:10px"><input type="text" id="joincode" inputmode="numeric" autocomplete="off" placeholder="6-digit code" maxlength="80" style="flex:1;min-width:160px;font-size:20px;letter-spacing:3px"><button class="btn pri" data-a="syncJoin">Join</button></div>`;
+  if (!S.room && !devMode) return db ? `<div class="card"><h2>Join a live tournament</h2>
+    <p class="muted" style="margin-top:0">Type the 6-digit code shown on the organizer's screen.</p>${joinBox}${msg}</div>` : '';
+  if (devMode && (!db || ui.syncSetup)) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2>
     <p class="muted" style="margin-top:0">Lets a judge use the app on a phone while a laptop shows it on a projector: results, table pauses and the round clock appear on both within a second. It uses a free Firebase database that you create once (about 5 minutes, Google account needed):</p>
     <ol class="steps">
       <li>Open <b>console.firebase.google.com</b> → <b>Create a project</b> (any name, Google Analytics off).</li>
@@ -914,23 +921,46 @@ function viewSync(){
     <div class="row"><input type="text" id="fbdb" placeholder="https://your-project-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(db)}" style="flex:1;min-width:240px"><button class="btn pri" data-a="syncSetDb">Save</button>${db ? '<button class="btn" data-a="syncSetupOff">Cancel</button>' : ''}</div>
     ${ui.syncMsg ? `<p class="${ui.syncErr?'err':'muted'}" style="margin-bottom:0">${esc(ui.syncMsg)}</p>` : ''}
     <p class="muted" style="margin-bottom:0">Set this up on <b>one</b> device. Other devices get it automatically when they join with the QR code.</p></div>`;
-  const msg = ui.syncMsg ? `<p class="${ui.syncErr?'err':'muted'}">${esc(ui.syncMsg)}</p>` : '';
   if (!S.room) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2>
     <p class="muted" style="margin-top:0">Share <b>${esc(tName(S))}</b> live with other devices, or join a tournament another device is sharing.</p>
     <div class="row"><button class="btn pri" data-a="syncStart">Share this tournament live</button></div>
-    <div class="row" style="margin-top:10px"><input type="text" id="joincode" placeholder="Join code or link" style="flex:1;min-width:200px"><button class="btn" data-a="syncJoin">Join</button></div>
-    ${msg}<p class="muted" style="margin-bottom:0;font-size:12px">Database: ${esc(db.replace(/^https:\/\//,''))} · <a href="#" data-a="syncSetupOn">change</a></p></div>`;
-  const link = joinLink();
+    ${joinBox}${msg}<p class="muted" style="margin-bottom:0;font-size:12px">Database: ${esc(db.replace(/^https?:\/\//,''))}${devMode ? ' · <a href="#" data-a="syncSetupOn">change</a>' : ''}</p></div>`;
+  const live = S.pin && now() - (S.pinAt || 0) < PIN_TTL;
+  const pinTxt = live ? S.pin.slice(0,3) + ' ' + S.pin.slice(3) : null;
   return `<div class="card"><h2>Live sync · phone ↔ laptop</h2>
-    <div class="syncbox"><div class="qr">${qrSvg(link)}</div><div>
+    <div class="syncbox"><div class="qr">${qrSvg(joinLink())}</div><div>
       <p style="margin-top:0"><b>${esc(tName(S))}</b> is shared live. <span class="muted" id="syncstate">${syncStateText()}</span></p>
-      <p class="muted">On the other device, scan this code with the camera, or open the link below. Everything you do on either device shows up on the other.</p>
-      <p>Join code: <b class="code">${esc(S.room)}</b></p>
-      <div class="row"><button class="btn" data-a="copyLink">Copy join link</button><button class="btn danger" data-a="syncStop">Stop sharing on this device</button></div>
+      ${live ? `<p class="muted" style="margin-bottom:4px">On the other device, open the app, go to <b>Tournaments</b> and type this code (or scan the QR code with the camera):</p>
+        <div class="pin">${pinTxt}</div><p class="muted" style="margin-top:4px;font-size:12px">Works until ${hhmm((S.pinAt||0) + PIN_TTL)} · devices that already joined stay connected</p>`
+        : `<p class="muted">The join code has expired. Devices that already joined stay connected. Make a new code to add another device, or scan the QR code.</p>`}
+      <div class="row"><button class="btn ${live?'':'pri'}" data-a="pinNew">${live ? 'New code' : 'Make a join code'}</button><button class="btn" data-a="copyLink">Copy join link</button><button class="btn danger" data-a="syncStop">Stop sharing on this device</button></div>
       ${msg}</div></div></div>`;
 }
+async function newPin(){   // a short code that points to this tournament's room for 30 minutes
+  const room = S.room; if (!room) return;
+  for (let i = 0; i < 6; i++){
+    const a = new Uint32Array(1); crypto.getRandomValues(a); const pin = String(a[0] % 1000000).padStart(6, '0');
+    try {
+      const old = await (await fetch(`${syncDb()}/codes/${pin}.json`)).json();
+      if (old && old.room !== room && now() - (old.at || 0) < PIN_TTL) continue;   // taken by another tournament right now
+      const r = await fetch(`${syncDb()}/codes/${pin}.json`, {method:'PUT', body:JSON.stringify({room, at:{'.sv':'timestamp'}})});
+      if (!r.ok) throw r.status;
+      const v = await r.json(); S.pin = pin; S.pinAt = typeof v.at === 'number' ? v.at : now(); ui.syncMsg = ''; ui.syncErr = false; save(); return;
+    } catch(e){ ui.syncMsg = e === 401 || e === 403 ? 'The database refused the join code. Add the "codes" part to the Firebase rules (developer mode shows them).' : 'Could not make a join code. Check the internet connection.'; ui.syncErr = true; return; }
+  }
+}
 async function joinRoom(code, db){
-  code = (code || '').trim(); const m = code.match(/join=([a-z0-9]+)/i); if (m) code = m[1];
+  code = (code || '').trim();
+  const digits = code.replace(/\D/g, '');
+  if (digits.length === 6 && code.replace(/[\s-]/g, '').length === 6){   // short code: look up which room it points to
+    if (!syncDb()){ ui.syncMsg = 'Live sync is not set up in this copy of the app.'; ui.syncErr = true; return; }
+    try {
+      const v = await (await fetch(`${syncDb()}/codes/${digits}.json`)).json();
+      if (!v || !v.room){ ui.syncMsg = 'No tournament with that code. Check the numbers.'; ui.syncErr = true; return; }
+      if (Date.now() + skew - (v.at || 0) > PIN_TTL){ ui.syncMsg = 'That code has expired. Ask for a new one (the “New code” button).'; ui.syncErr = true; return; }
+      code = v.room;
+    } catch(e){ ui.syncMsg = 'Could not reach the database. Check the internet connection.'; ui.syncErr = true; return; }
+  } const m = code.match(/join=([a-z0-9]+)/i); if (m) code = m[1];
   const dm = (db || '').match(/^(https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)|http:\/\/(127\.0\.0\.1|localhost):\d+)$/i); if (dm){ DB.sync = {db:dm[0]}; }
   if (!/^[a-z0-9]{12,}$/i.test(code)){ ui.syncMsg = 'That is not a join code.'; ui.syncErr = true; return; }
   if (!syncDb()){ ui.syncMsg = 'Set up the database first, or open the join link from the other device.'; ui.syncErr = true; return; }
@@ -1009,8 +1039,9 @@ const actions = {
       .catch(e => { ui.syncMsg = e === 'rules' ? 'The database refused access. Check that you published the rules in step 3.' : 'Could not reach that database. Check the address and your internet.'; ui.syncErr = true; });
   },
   copyRules: () => { try { navigator.clipboard.writeText(RULES); ui.syncMsg = 'Rules copied.'; ui.syncErr = false; } catch(e){} },
-  syncStart: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); S.room = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('').slice(0, 14); S.rev = now(); S.by = CID; ui.syncMsg = ''; },
-  syncStop: () => { delete S.room; ui.syncMsg = 'This device stopped sharing. Other devices keep their copy.'; ui.syncErr = false; },
+  pinNew: () => newPin(),
+  syncStart: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); S.room = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('').slice(0, 14); S.rev = now(); S.by = CID; ui.syncMsg = ''; return new Promise(r => setTimeout(r, 50)).then(newPin); },
+  syncStop: () => { delete S.room; delete S.pin; delete S.pinAt; ui.syncMsg = 'This device stopped sharing. Other devices keep their copy.'; ui.syncErr = false; },
   syncJoin: () => joinRoom(document.getElementById('joincode').value),
   copyLink: () => { try { navigator.clipboard.writeText(joinLink()); ui.syncMsg = 'Join link copied. Send it on WhatsApp, for example.'; ui.syncErr = false; } catch(e){} },
   tpToggle: d => { const t = clk(), mi = +d.v; if (t.phase !== 'round') return;
