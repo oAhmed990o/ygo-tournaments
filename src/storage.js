@@ -1,5 +1,6 @@
 // Saving: always in the browser, plus a real file when possible (Ubuntu launcher or a linked file).
 import { syncQueue } from './sync.js';
+import { locale } from './i18n.js';
 import { LS, app, isBlank, mergeDB, ui, useDB } from './state.js';
 import { render } from './views.js';
 import { cutRounds, maxCut, suggest, winnerOf } from './engine.js';
@@ -89,7 +90,7 @@ export function download(name, text, type){
 
 export const stamp = () => new Date().toISOString().slice(0,10);
 
-export const hhmm = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+export const hhmm = ms => new Date(ms).toLocaleTimeString(locale(), {hour:'2-digit', minute:'2-digit'});
 
 export function saveLabel(){
   if (store.mode === 'server') return store.err ? ['bad','● Could not write the save file'] : ['', '● Saved to file' + (store.last ? ' · ' + hhmm(store.last) : '')];
@@ -97,9 +98,9 @@ export function saveLabel(){
   return ui.saved ? ['', '● Saved in this browser'] : ['bad','● Not saved — use Save a copy'];
 }
 
-export const fmtDate = ms => new Date(ms).toLocaleString([], {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+export const fmtDate = ms => new Date(ms).toLocaleString(locale(), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 
-export const tName = T => T.name || ('Tournament · ' + new Date(T.created).toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'}));
+export const tName = T => T.name || ('Tournament · ' + new Date(T.created).toLocaleDateString(locale(), {day:'numeric', month:'short', year:'numeric'}));
 
 export const withT = (T, fn) => { const prev = app.S; app.S = T; try { return fn(); } finally { app.S = prev; } };
 

@@ -5,6 +5,7 @@ import { esc, hhmm, save, tName } from './storage.js';
 import { render } from './views.js';
 import { applyOps, canon, diff, fromCanon, normalizeTournament } from './sync-diff.js';
 import { apiKey, fb, fbUrl, token, uid } from './fb.js';
+import { tr, translate } from './i18n.js';
 
 // ---------- Live sync: judge's phone <-> laptop, through a free Firebase Realtime Database ----------
 // Each synced tournament has a room. Every change is sent to the room, and every device in the room
@@ -161,7 +162,10 @@ export function syncChip(){
   return `<span id="syncchip" class="saved live ${c}" data-a="tab" data-v="tournaments" title="Live sync room ${esc(app.S.room)}">${l}</span>`;
 }
 
-export function paintSync(){ const el = document.getElementById('syncchip'); if (el) el.outerHTML = syncChip(); const c = document.getElementById('syncstate'); if (c) c.textContent = syncStateText(); }
+export function paintSync(){
+  const el = document.getElementById('syncchip'); if (el){ el.outerHTML = syncChip(); translate(document.getElementById('syncchip')); }
+  const c = document.getElementById('syncstate'); if (c) c.textContent = tr(syncStateText());
+}
 
 export const syncStateText = () => ({live: sync.pending ? 'Connected · sending…' : 'Connected · everything is in sync', connecting:'Connecting…', offline:'No connection · changes are kept and sent when it comes back', denied:'The database refused access · check the rules (step 3)', off:'Not connected'})[sync.state] || '';
 

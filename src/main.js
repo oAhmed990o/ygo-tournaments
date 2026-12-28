@@ -1,6 +1,7 @@
 // Start-up: load saved data, open the right tournament, draw the screen, connect sync.
 import './styles.css';
 import { startMonitoring } from './monitor.js';
+import { applyLang } from './i18n.js';
 import { UNDOABLE, applyFx, keyboard, remember, snapshot } from './a11y.js';
 import { app, loadDB, mergeDB, norm, rosterAdd, ui, undoRedo, useDB } from './state.js';
 import { boot, flushNow, save } from './storage.js';
@@ -11,6 +12,7 @@ import { render } from './views.js';
 
 startMonitoring();
 applyFx();
+applyLang();
 app.skew = 0;
 app.DB = loadDB();
 Object.values(app.DB.tournaments).forEach(undoRedo);

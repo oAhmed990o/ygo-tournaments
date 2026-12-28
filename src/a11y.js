@@ -1,5 +1,6 @@
 // Accessibility: keyboard use, screen-reader labels, the "reduce effects" setting, and undo.
 import { app, ui } from './state.js';
+import { languageButtons } from './i18n.js';
 
 // ---------- Reduce effects ----------
 // The retro look (blur, grain, scanlines, blinking) can be switched off. Devices that ask for less motion
@@ -13,7 +14,8 @@ export function displayCard() {
   const plain = plainMode();
   return `<div class="card"><h2>Display</h2>
     <p class="muted" style="margin-top:0">The retro screen look (soft blur, grain, scanlines, blinking) can be turned off for easier reading.</p>
-    <button class="btn" data-a="toggleFx" aria-pressed="${plain}">${plain ? 'Turn retro effects back on' : 'Reduce effects (plain, sharper screen)'}</button></div>`;
+    <button class="btn" data-a="toggleFx" aria-pressed="${plain}">${plain ? 'Turn retro effects back on' : 'Reduce effects (plain, sharper screen)'}</button>
+    <p class="muted" style="margin-bottom:6px">Language</p><div class="row">${languageButtons()}</div></div>`;
 }
 
 // ---------- After every redraw: roles, labels and focus ----------

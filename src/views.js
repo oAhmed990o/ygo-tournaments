@@ -1,6 +1,7 @@
 // Screens: each function returns the HTML for one part of the app.
 import { errorsCard } from './monitor.js';
 import { displayCard, enhance, undoBar } from './a11y.js';
+import { translate } from './i18n.js';
 import { BUILD, STAGING, VERSION, app, norm, rosterList, ui } from './state.js';
 import { activeCount, canLink, champion, cutTarget, esc, fmtDate, nameOf, phase, roundDone, saveLabel, store, swissDone, tName, totalRounds, withT } from './storage.js';
 import { syncChip, syncEnsure, viewSync } from './sync.js';
@@ -178,7 +179,7 @@ export function updateBar(){
   return ui.update ? `<div class="toast upd">A new version is available. <button class="btn sm pri" data-a="applyUpdate">Reload</button> <button class="btn sm" data-a="laterUpdate">Later</button></div>` : '';
 }
 export function viewRules(){
-  return `<div class="card rules"><h2>What this app does</h2><p class="muted" style="margin-top:0">Version ${VERSION} (build ${BUILD}) · <a href="https://github.com/oAhmed990o/ygo-tournaments/blob/main/CHANGELOG.md" target="_blank" rel="noopener">what changed</a></p>
+  return `<div class="card rules"><h2>What this app does</h2><p class="muted" style="margin-top:0">Version ${VERSION} <small data-noi18n>(${BUILD})</small> · <a href="https://github.com/oAhmed990o/ygo-tournaments/blob/main/CHANGELOG.md" target="_blank" rel="noopener">what changed</a></p>
   <h3>From Konami’s Tournament Policy v2.5 (official text)</h3>
   <ul>
    <li>Win = 3 points, loss = 0. Draws no longer exist: a match nobody wins by time is a <b>double loss</b>.</li>
@@ -251,4 +252,5 @@ export function render(){
   document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + updateBar() + undoBar() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
   tick(); syncEnsure();
   enhance(document.getElementById('app'));
+  translate(document.getElementById('app'));
 }

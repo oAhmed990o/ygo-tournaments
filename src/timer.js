@@ -1,5 +1,6 @@
 // The round clock, the break after it, and per-table judge pauses.
 import { app, now, ui } from './state.js';
+import { tr } from './i18n.js';
 import { pickBtn } from './picker.js';
 import { esc, save } from './storage.js';
 import { render } from './views.js';
@@ -103,8 +104,8 @@ export function tick(){
     else { const mi = +k.slice(1), wait = t.phase === 'idle' || t.phase === 'round';
       if (!tableOpen(t, mi)){ const a = tpAcc(t, mi); el.textContent = a > 0 ? '+' + fmtT(a) : '—'; el.className = 'tclk idle'; return; }
       if (wait){ el.textContent = '+' + fmtT(tpAcc(t, mi)); el.className = 'tclk' + (tpOn(t, mi) ? ' run blink' : ' idle'); return; }
-      if (tpAcc(t, mi) <= 0){ el.textContent = 'TIME'; el.className = 'tclk idle'; return; }
+      if (tpAcc(t, mi) <= 0){ el.textContent = tr('TIME'); el.className = 'tclk idle'; return; }
       const l = tableLeft(t, mi), late = l <= 0;
-      el.textContent = late ? 'TIME' : fmtT(l); el.className = 'tclk' + (late ? ' late blink' : l <= 60000 ? ' late' : ''); }
+      el.textContent = late ? tr('TIME') : fmtT(l); el.className = 'tclk' + (late ? ' late blink' : l <= 60000 ? ' late' : ''); }
   });
 }

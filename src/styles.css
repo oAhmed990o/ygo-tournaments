@@ -1,4 +1,7 @@
-:root{--font:'Exo 2',system-ui,sans-serif;--panel:rgba(26,27,33,.8);--white:#e6e7e1;--text:#efefe9;--muted:#b8bcc5;--amber:#dba03a;--red:#c8566a;--ink:#1d1e21;
+/* Arabic letters come from Changa (SIL Open Font License, see fonts/Changa-OFL.txt); Latin stays Exo 2. */
+@font-face{font-family:'Changa';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/changa-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Changa';font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/changa-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+:root{--font:'Exo 2','Changa',system-ui,sans-serif;--panel:rgba(26,27,33,.8);--white:#e6e7e1;--text:#efefe9;--muted:#b8bcc5;--amber:#dba03a;--red:#c8566a;--ink:#1d1e21;
 --silver:linear-gradient(#e2e3e5 0%,#c9cbcf 55%,#b6b8bd 100%);
 --steel:linear-gradient(90deg,#a09ea3 0%,#6e6f75 70%,#4b4c51 100%);
 --dark:linear-gradient(#6e7076 0%,#53555c 55%,#3d3e43 100%);
@@ -188,3 +191,12 @@ html.plain header,html.plain nav,html.plain main{filter:none}
 html.plain .tclk.blink{animation:none}
 @media (prefers-reduced-motion: reduce){.tclk.blink{animation:none}}
 .toast.undo{display:flex;gap:10px;align-items:center}
+
+/* ---- right-to-left (Arabic) ---- */
+[dir=rtl] body{letter-spacing:0}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] .ph,[dir=rtl] .clock .ph b{letter-spacing:0}
+[dir=rtl] nav button{clip-path:polygon(16px 0,100% 0,100% 100%,0 100%);margin-right:0;margin-left:-10px;padding:5px 18px 5px 30px}
+[dir=rtl] .tclk,[dir=rtl] .pin,[dir=rtl] .code,[dir=rtl] input#joincode{direction:ltr;unicode-bidi:isolate}
+a{color:var(--amber)}a:hover{color:#f2cd80}
+[data-noi18n]{unicode-bidi:isolate}
+[dir=rtl] small[data-noi18n]{direction:ltr}

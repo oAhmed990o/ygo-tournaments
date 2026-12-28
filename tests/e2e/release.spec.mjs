@@ -26,7 +26,7 @@ test('a newly published version shows "A new version is available" and Reload sw
 test('the Rules tab shows the version', async ({ page }) => {
   await fresh(page);
   await tab(page, 'rules');
-  await expect(page.locator('main')).toContainText(/Version \d+\.\d+\.\d+ \(build/);
+  await expect(page.locator('main')).toContainText(/Version \d+\.\d+\.\d+ \(\d+\.\d+\.\d+-/);
 });
 
 test('the test version in /next/ keeps its own data, separate from the live app', async ({ page }) => {

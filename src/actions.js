@@ -1,5 +1,6 @@
 // What every button does, plus the click/keyboard listeners and the full-page redraw.
 import { app, fresh, newId, norm, now, rosterAdd, rosterList, ui, undoRedo, useDB } from './state.js';
+import { setLang } from './i18n.js';
 import { draftFrom, newDraft, playedMap, render, standingsCSV } from './views.js';
 import { activeCount, canLink, cutTarget, download, flushNow, linkHandle, save, stamp, store, totalRounds } from './storage.js';
 import { cutRounds, key, pairRound, standings } from './engine.js';
@@ -59,6 +60,7 @@ export const actions = {
   dropAsk: () => { ui.modal = 'drop'; },
   clearErrors: () => { clearErrors(); },
   toggleFx: () => { toggleFx(); },
+  setLang: d => { setLang(d.v); },
   undo: () => {   // put back the data from before the last removing action
     const s = undo(); if (!s) return;
     useDB(s.DB); ui.tab = s.tab; ui.round = s.round; ui.modal = null;
@@ -206,4 +208,4 @@ export const actions = {
   }
 };
 
-export const VIEW = new Set(['restartAsk','dropAsk','toggleFx','applyUpdate','laterUpdate','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
+export const VIEW = new Set(['restartAsk','dropAsk','toggleFx','setLang','applyUpdate','laterUpdate','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
