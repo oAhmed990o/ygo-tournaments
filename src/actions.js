@@ -5,6 +5,7 @@ import { activeCount, canLink, cutTarget, download, flushNow, linkHandle, save, 
 import { cutRounds, key, pairRound, standings } from './engine.js';
 import { CID, RULES, pushFull, sync, syncEnsure, joinLink, joinRoom, newPin, roomUrl, setDbAddr, setDev } from './sync.js';
 import { fb, setApiKey, token } from './fb.js';
+import { clearErrors } from './monitor.js';
 import { T_ROUND, advance, beep, clk, leftOf, tpFold } from './timer.js';
 
 // ---------- Actions ----------
@@ -55,6 +56,7 @@ export const actions = {
   },
   restartAsk: () => { ui.modal = 'restart'; },
   dropAsk: () => { ui.modal = 'drop'; },
+  clearErrors: () => { clearErrors(); },
   applyUpdate: () => { const w = ui.update; ui.update = null; ui.updating = true; flushNow(); if (w) w.postMessage('SKIP_WAITING'); },
   laterUpdate: () => { ui.update = null; },
   titleTap: () => { const t = Date.now(); app.taps = app.taps.filter(x => t - x < 3000); app.taps.push(t); if (app.taps.length >= 5){ app.taps = []; setDev(!app.devMode); } },

@@ -1,5 +1,6 @@
 // Start-up: load saved data, open the right tournament, draw the screen, connect sync.
 import './styles.css';
+import { startMonitoring } from './monitor.js';
 import { app, loadDB, mergeDB, norm, rosterAdd, ui, undoRedo, useDB } from './state.js';
 import { boot, flushNow, save } from './storage.js';
 import { tick } from './timer.js';
@@ -7,6 +8,7 @@ import { cleanupOwned, joinFromHash, sync, syncDb, syncPush } from './sync.js';
 import { VIEW, actions, addPlayer } from './actions.js';
 import { render } from './views.js';
 
+startMonitoring();
 app.skew = 0;
 app.DB = loadDB();
 Object.values(app.DB.tournaments).forEach(undoRedo);

@@ -30,6 +30,7 @@ const CODE_TTL = 30 * 60000;
 
 // ---- rules ----
 function canRead(parts, uid) {
+  if (parts[0] === '__all') return true;   // test-only: inspect stored data
   if (uid === undefined) return (parts[0] === 'rooms' && parts[1]?.length >= 12) || (parts[0] === 'codes' && parts[1]?.length === 6);
   if (parts[0] === 'codes') return parts[1]?.length === 6;
   if (parts[0] === 'rooms') return parts[1]?.length >= 12 && isMember(parts[1], uid);
@@ -48,6 +49,7 @@ function canWrite(parts, uid, value, method) {
     const exists = getPath(['rooms', room]) != null;
     return !exists && parts.length === 2 && method === 'PUT' && value && value.owner === uid && value.members && value.members[uid] === true;
   }
+  if (parts[0] === 'errors') return parts.length === 2 && getPath(parts) == null && value && typeof value.message === 'string' && value.message.length <= 400;
   if (parts[0] === 'codes' && parts[1]?.length === 6) {
     const cur = getPath(['codes', parts[1]]);
     if (cur && cur.by !== uid && !(cur.at < Date.now() - CODE_TTL)) return false;
@@ -81,6 +83,7 @@ createServer((req, res) => {
     const uid = uidOf(url);
     if (req.method === 'GET') {
       if (!canRead(parts, uid)) return send(res, 401, { error: 'Permission denied' });
+      if (parts[0] === '__all') return send(res, 200, getPath(parts.slice(1)));
       if (!(req.headers.accept || '').includes('text/event-stream')) return send(res, 200, getPath(parts));
       const room = parts[1];
       res.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
@@ -100,6 +103,12 @@ createServer((req, res) => {
       setPath(parts, value);
       if (parts[0] === 'rooms') notify(room, 'put', { path: '/' + parts.slice(2).join('/'), data: value });
       return send(res, 200, value);
+    }
+    if (req.method === 'POST') {   // add to a list with a generated key
+      const id = '-e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (!canWrite([...parts, id], uid, v, 'POST')) return send(res, 401, { error: 'Permission denied' });
+      setPath([...parts, id], v);
+      return send(res, 200, { name: id });
     }
     if (req.method === 'PATCH') {
       for (const k of Object.keys(v)) if (!canWrite([...parts, ...k.split('/').filter(Boolean)], uid, v[k], 'PATCH')) return send(res, 401, { error: 'Permission denied' });

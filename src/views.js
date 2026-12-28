@@ -1,4 +1,5 @@
 // Screens: each function returns the HTML for one part of the app.
+import { errorsCard } from './monitor.js';
 import { BUILD, STAGING, VERSION, app, norm, rosterList, ui } from './state.js';
 import { activeCount, canLink, champion, cutTarget, esc, fmtDate, nameOf, phase, roundDone, saveLabel, store, swissDone, tName, totalRounds, withT } from './storage.js';
 import { syncChip, syncEnsure, viewSync } from './sync.js';
@@ -221,7 +222,7 @@ export function viewTournaments(){
     </div>
     ${ui.fileMsg ? `<p class="muted" style="margin-bottom:0">${esc(ui.fileMsg)}</p>` : ''}
     <input type="file" id="openFileInput" accept=".json,application/json,text/plain" hidden>
-  </div>` + (topJoin ? '' : viewSync());
+  </div>` + (topJoin ? '' : viewSync()) + errorsCard();
 }
 
 export function modal(){
