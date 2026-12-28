@@ -3,6 +3,12 @@
   "version": "1.2.0",
   "private": true,
   "description": "Yugioh Tournament Manager: Konami-style Swiss pairings, tie-breakers, top cut, round clock and live sync.",
+  "license": "MIT",
+  "homepage": "https://oahmed990o.github.io/ygo-tournaments/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oAhmed990o/ygo-tournaments.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,14 +19,14 @@
     "typecheck": "tsc -p jsconfig.json",
     "package": "npm run build && node scripts/package.mjs"
   },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
+  },
   "devDependencies": {
     "@playwright/test": "1.49.1",
     "acorn": "^8.19.2",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
     "vite-plugin-singlefile": "^2.3.4"
-  },
-  "dependencies": {
-    "qrcode-generator": "^1.4.4"
   }
 }
