@@ -3,7 +3,7 @@ import { app, ui } from './state.js';
 import { languageButtons } from './i18n.js';
 
 // ---------- Reduce effects ----------
-// The retro look (blur, grain, scanlines, blinking) can be switched off. Devices that ask for less motion
+// The retro look (blurred background, grain, scanlines, blinking) can be switched off. Devices that ask for less motion
 // or more contrast start with it off.
 const FX = 'ytm-fx';
 const prefersPlain = () => !!(window.matchMedia && (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(prefers-contrast: more)').matches));
@@ -13,7 +13,7 @@ export function toggleFx() { try { localStorage.setItem(FX, plainMode() ? 'retro
 export function displayCard() {
   const plain = plainMode();
   return `<div class="card"><h2>Display</h2>
-    <p class="muted" style="margin-top:0">The retro screen look (soft blur, grain, scanlines, blinking) can be turned off for easier reading.</p>
+    <p class="muted" style="margin-top:0">The retro screen look (grain, scanlines, blinking, blurred background) can be turned off for easier reading.</p>
     <button class="btn" data-a="toggleFx" aria-pressed="${plain}">${plain ? 'Turn retro effects back on' : 'Reduce effects (plain, sharper screen)'}</button>
     <p class="muted" style="margin-bottom:6px">Language</p><div class="row">${languageButtons()}</div></div>`;
 }

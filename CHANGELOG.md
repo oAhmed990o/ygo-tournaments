@@ -3,6 +3,11 @@
 Every published version of Yugioh Tournament Manager. The newest is at the top.
 The version number is shown in the app's Rules tab.
 
+## [1.2.1] - 2026-12-28
+
+### Changed
+- Text and numbers are sharp: the blur now only softens the hexagon background, and the white glow around letters is gone. The retro grain and scanlines stay (they can still be turned off in Display).
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

@@ -94,7 +94,7 @@ export const words = {
   'Saved player removed': 'تمت إزالة اللاعب المحفوظ', 'Next round paired': 'تم توزيع الجولة التالية', 'Round re-paired': 'أُعيد توزيع الجولة',
   'Pairings cleared': 'تم مسح المواجهات', 'Round clock reset': 'أُعيد ضبط ساعة الجولة', 'Tournament restarted': 'بدأت البطولة من جديد', 'Stopped sharing': 'توقفت المشاركة',
   'A new version is available.': 'يتوفر إصدار جديد.', 'Reload': 'إعادة تحميل', 'Later': 'لاحقاً',
-  'The retro screen look (soft blur, grain, scanlines, blinking) can be turned off for easier reading.': 'يمكن إيقاف شكل الشاشة القديمة (الضبابية والتشويش والخطوط والوميض) لقراءة أسهل.',
+  'The retro screen look (grain, scanlines, blinking, blurred background) can be turned off for easier reading.': 'يمكن إيقاف شكل الشاشة القديمة (التشويش والخطوط والوميض والخلفية الضبابية) لقراءة أسهل.',
   'Reduce effects (plain, sharper screen)': 'تقليل التأثيرات (شاشة أوضح)', 'Turn retro effects back on': 'إعادة تشغيل التأثيرات القديمة',
   'Language': 'اللغة', 'Developer mode on': 'وضع المطوّر مفعّل', 'Developer mode off': 'وضع المطوّر متوقف',
   'Opened': 'تم فتح', 'That file is not a tournament save.': 'هذا الملف ليس ملف حفظ بطولة.',

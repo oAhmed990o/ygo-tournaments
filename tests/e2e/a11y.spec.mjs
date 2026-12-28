@@ -56,18 +56,22 @@ test('keyboard and screen readers: tabs, bracket and dialogs work without a mous
   if (await chip.count()) await expect(chip).toHaveAttribute('tabindex', '0');
 });
 
-test('reduce effects: removes blur and scanlines, and is remembered', async ({ page }) => {
+test('text is always sharp; reduce effects also removes scanlines and the background blur, and is remembered', async ({ page }) => {
   await fresh(page);
-  const blur = () => page.evaluate(() => getComputedStyle(document.querySelector('main')).filter);
-  expect(await blur()).toContain('blur');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main')).filter)).toBe('none');
+  const scan = () => page.evaluate(() => getComputedStyle(document.body, '::after').display);
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement, '::before').filter);
+  expect(await scan()).not.toBe('none');
+  expect(await bg()).toContain('blur');
   await tab(page, 'tournaments');
   await page.click('[data-a=toggleFx]');
-  expect(await blur()).toBe('none');
+  expect(await scan()).toBe('none');
+  expect(await bg()).toBe('none');
   await page.reload();
-  expect(await blur()).toBe('none');
+  expect(await scan()).toBe('none');
   await tab(page, 'tournaments');
   await page.click('[data-a=toggleFx]');
-  expect(await blur()).toContain('blur');
+  expect(await scan()).not.toBe('none');
 });
 
 test('devices that ask for less motion start without the effects', async ({ browser }) => {
