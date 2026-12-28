@@ -3,7 +3,8 @@ import { app, fresh, newId, norm, now, rosterAdd, rosterList, ui, undoRedo } fro
 import { draftFrom, newDraft, playedMap, render, standingsCSV } from './views.js';
 import { activeCount, canLink, cutTarget, download, flushNow, linkHandle, save, stamp, store, totalRounds } from './storage.js';
 import { cutRounds, key, pairRound, standings } from './engine.js';
-import { CID, RULES, joinLink, joinRoom, newPin, roomUrl, setDbAddr, setDev } from './sync.js';
+import { CID, RULES, pushFull, sync, syncEnsure, joinLink, joinRoom, newPin, roomUrl, setDbAddr, setDev } from './sync.js';
+import { fb, setApiKey, token } from './fb.js';
 import { T_ROUND, advance, beep, clk, leftOf, tpFold } from './timer.js';
 
 // ---------- Actions ----------
@@ -61,15 +62,22 @@ export const actions = {
   syncSetupOff: () => { ui.syncSetup = false; ui.syncMsg = ''; },
   syncSetDb: () => {
     const v = (/** @type {HTMLInputElement} */ (document.getElementById('fbdb')).value || '').trim().replace(/\/+$/, '');
+    const k = (/** @type {HTMLInputElement} */ (document.getElementById('fbkey')).value || '').trim();
     if (!/^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/i.test(v) && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(v)){ ui.syncMsg = 'Paste the database address: it starts with https:// and ends with firebasedatabase.app'; ui.syncErr = true; return; }
-    setDbAddr(v); ui.syncMsg = 'Checking the database…'; ui.syncErr = false;
-    return fetch(roomUrl('connectiontest00', '/ping/' + CID), {method:'PUT', body:'{".sv":"timestamp"}'})
-      .then(r => { if (r.status === 401 || r.status === 403) throw 'rules'; if (!r.ok) throw 'bad'; ui.syncSetup = false; ui.syncMsg = 'Database ready.'; save(); })
-      .catch(e => { ui.syncMsg = e === 'rules' ? 'The database refused access. Check that you published the rules in step 3.' : 'Could not reach that database. Check the address and your internet.'; ui.syncErr = true; });
+    if (k && !/^[\w-]{10,}$/.test(k)){ ui.syncMsg = 'That Web API key looks wrong. Copy it again from Project settings → General.'; ui.syncErr = true; return; }
+    setDbAddr(v); setApiKey(k); ui.syncMsg = 'Checking the database…'; ui.syncErr = false;
+    return token().then(() => fb('GET', '/codes/000000'))
+      .then(() => { ui.syncSetup = false; ui.syncMsg = k ? 'Database ready, with sign-in.' : 'Database ready.'; save(); })
+      .catch(e => { ui.syncMsg = e === 'signin' ? 'Could not sign in. Check the Web API key and that Anonymous sign-in is enabled (step 3).' : e === 401 || e === 403 ? 'The database refused access. Check that you published the rules (step 4).' : 'Could not reach that database. Check the address and your internet.'; ui.syncErr = true; });
   },
   copyRules: () => { try { navigator.clipboard.writeText(RULES); ui.syncMsg = 'Rules copied.'; ui.syncErr = false; } catch(e){} },
   pinNew: () => newPin(),
-  syncStart: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); app.S.room = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('').slice(0, 14); ui.syncMsg = ''; return new Promise(r => setTimeout(r, 50)).then(newPin); },
+  syncStart: () => {   // create the room first, then connect to it, then make a join code
+    const r = new Uint8Array(12); crypto.getRandomValues(r);
+    const room = app.S.room = Array.from(r, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+    ui.syncMsg = ''; sync.hold = room;
+    return pushFull(room).finally(() => { sync.hold = null; syncEnsure(); }).then(newPin);
+  },
   syncStop: () => { delete app.S.room; delete app.S.pin; delete app.S.pinAt; ui.syncMsg = 'This device stopped sharing. Other devices keep their copy.'; ui.syncErr = false; },
   syncJoin: () => joinRoom(/** @type {HTMLInputElement} */ (document.getElementById('joincode')).value),
   copyLink: () => { try { navigator.clipboard.writeText(joinLink()); ui.syncMsg = 'Join link copied. Send it on WhatsApp, for example.'; ui.syncErr = false; } catch(e){} },

@@ -18,7 +18,7 @@ interface Tournament {
   room?: string; pin?: string; pinAt?: number; rev?: number; by?: string;
   redo?: Match[]; redoWarn?: string;
 }
-interface SaveData { version: number; current: string; tournaments: Record<string, Tournament>; roster?: string[]; sync?: { db: string } }
+interface SaveData { version: number; current: string; tournaments: Record<string, Tournament>; roster?: string[]; sync?: { db?: string; key?: string } }
 
 interface Window {
   showSaveFilePicker?: (opts?: object) => Promise<FileSystemFileHandle>;

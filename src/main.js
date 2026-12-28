@@ -3,7 +3,7 @@ import './styles.css';
 import { app, loadDB, mergeDB, norm, rosterAdd, ui, undoRedo, useDB } from './state.js';
 import { boot, flushNow, save } from './storage.js';
 import { tick } from './timer.js';
-import { joinFromHash, sync, syncDb, syncPush } from './sync.js';
+import { cleanupOwned, joinFromHash, sync, syncDb, syncPush } from './sync.js';
 import { VIEW, actions, addPlayer } from './actions.js';
 import { render } from './views.js';
 
@@ -56,7 +56,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target).id === 'pname') addPlayer(); });
 save();
 render();
-boot().then(render).then(joinFromHash);
+boot().then(render).then(joinFromHash).then(() => cleanupOwned()).catch(() => {});
 
 // A handle for the browser tests and for debugging in the console.
-window.__ytm = { app, ui, save, render, syncDb };
+window.__ytm = { app, ui, save, render, syncDb, sync };
