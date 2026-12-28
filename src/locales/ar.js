@@ -40,7 +40,7 @@ export const words = {
   'Konami\'s table starts at 4 players.': 'جدول كونامي يبدأ من 4 لاعبين.', 'Add players and start the tournament first.': 'أضف اللاعبين وابدأ البطولة أولاً.',
   'Start the tournament first.': 'ابدأ البطولة أولاً.', 'Standings appear once the tournament starts.': 'يظهر الترتيب بعد بدء البطولة.',
   'Dropped players are skipped in future pairings but stay in the standings.': 'المنسحبون لا يدخلون في التوزيعات القادمة لكنهم يبقون في الترتيب.',
-  'Use it to replay a real event. You pick the pairings of every round yourself, so the same pairings give the same standings every time.': 'استخدمه لإعادة بطولة حقيقية. تختار مواجهات كل جولة بنفسك، فتعطي نفس المواجهات نفس الترتيب دائماً.',
+  'Use it to replay a real event. You pick the pairings of every round yourself, so the same pairings give the same standings every time. Re-pairing and editing a round are part of test mode.': 'استخدمه لإعادة بطولة حقيقية. تختار مواجهات كل جولة بنفسك، فتعطي نفس المواجهات نفس الترتيب دائماً. إعادة التوزيع وتعديل الجولة جزء من وضع التجربة.',
   'Add everyone shown': 'أضف كل الظاهرين', 'All saved players are already in this tournament.': 'كل اللاعبين المحفوظين موجودون في هذه البطولة.',
   'Players you add are saved here for next time.': 'اللاعبون الذين تضيفهم يُحفظون هنا للمرة القادمة.',
   'Everyone who played in any of your tournaments. Tap a name to add them. Typing in the name box above filters this list.': 'كل من لعب في أي من بطولاتك. اضغط على اسم لإضافته. الكتابة في خانة الاسم بالأعلى تُصفّي القائمة.',
@@ -62,7 +62,7 @@ export const words = {
   // clock
   '▶ Start round': '▶ ابدأ الجولة', '❚❚ Pause': '❚❚ إيقاف مؤقت', '▶ Resume': '▶ استئناف', 'End round → break': 'إنهاء الجولة ← استراحة',
   'End break': 'إنهاء الاستراحة', 'Reset': 'إعادة ضبط', 'Reset clock': 'إعادة ضبط الساعة', '⛶ Big': '⛶ شاشة كاملة', 'Round time': 'وقت الجولة',
-  'Break after the round': 'الاستراحة بعد الجولة', 'No break': 'بدون استراحة', 'tap anywhere to close': 'اضغط في أي مكان للإغلاق',
+  'Break after the round': 'الاستراحة بعد الجولة', 'Break after each round': 'الاستراحة بعد كل جولة', 'No break': 'بدون استراحة', 'tap anywhere to close': 'اضغط في أي مكان للإغلاق',
   'Extra time': 'وقت إضافي',
   'Use “Pause table” on a table to stop its time during a judge call. The stopped time plays for that table after the round.': 'استخدم زر إيقاف الطاولة لإيقاف وقتها أثناء استدعاء الحكم. الوقت الموقوف يُلعب لتلك الطاولة بعد الجولة.',
   // standings

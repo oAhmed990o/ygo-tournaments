@@ -51,10 +51,12 @@ export function viewPlayers(){
       <label>Swiss rounds${pickBtn('s:rounds', app.S.started)}</label>
       <label>Top cut${pickBtn('s:cut', app.S.started)}</label>
       <label>Opponent win % floor${pickBtn('s:floor', app.S.started)}</label>
+      <label>Round time${pickBtn('s:roundMin', app.S.started)}</label>
+      <label>Break after each round${pickBtn('s:breakMin', app.S.started)}</label>
     </div>
     <p class="muted">${n>=4 ? `With ${n} players Konami uses ${sg.rounds} Swiss rounds and ${sg.cut?'a Top '+sg.cut:'no top cut'}.` : 'Konami\'s table starts at 4 players.'}</p>
-    <label class="chk"><input type="checkbox" data-s="manual" ${app.S.settings.manual?'checked':''}> Test mode: choose every round's pairings by hand</label>
-    <p class="muted" style="margin-top:-4px">Use it to replay a real event. You pick the pairings of every round yourself, so the same pairings give the same standings every time.</p>
+    ${app.devMode ? `<label class="chk"><input type="checkbox" data-s="manual" ${app.S.settings.manual?'checked':''}> Test mode: choose every round's pairings by hand</label>
+    <p class="muted" style="margin-top:-4px">Use it to replay a real event. You pick the pairings of every round yourself, so the same pairings give the same standings every time. Re-pairing and editing a round are part of test mode.</p>` : ''}
     ${app.S.started ? '' : `<button class="btn pri" data-a="start" ${n<4?'disabled':''}>${app.S.settings.manual?'Start tournament · set Round 1 pairings':'Start tournament · pair Round 1'}</button>`}
   </div>`;
 }
@@ -118,7 +120,7 @@ export function viewRounds(){
   if (last && done && app.S.rounds.length < totalRounds()) action = `<button class="btn pri" data-a="next">${app.S.settings.manual?'Set':'Pair'} Round ${app.S.rounds.length+1}${app.S.settings.manual?' pairings':''}</button>`;
   else if (last && done && swissDone()) action = `<button class="btn pri" data-a="tab" data-v="standings">Swiss finished → standings</button>`;
   else if (last && !done) action = `<span class="muted">${rd.filter(m=>m.res==null).length} match(es) still need a result</span>`;
-  const repair = last && (!anyRes || app.S.settings.manual) ? `<button class="btn" data-a="repair">${anyRes ? 'Edit this round’s pairings' : 'Re-pair this round'}</button>` : '';
+  const repair = last && app.S.settings.manual ? `<button class="btn" data-a="repair">${anyRes ? 'Edit this round’s pairings' : 'Re-pair this round'}</button>` : '';
   return `<div class="chips">${chips}</div>
   ${app.S.warnings[ri] ? `<div class="warn">${esc(app.S.warnings[ri])}</div>` : ''}
   <div class="card"><h2>Round ${ri+1} of ${totalRounds()}</h2>

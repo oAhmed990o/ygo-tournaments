@@ -21,7 +21,7 @@ menus of *Yu-Gi-Oh! 5D's Tag Force 6*, works offline, and speaks English and Ara
   for a projector, and a pause button on every table: time stopped during a judge call is given back
   to that table after the round.
 - **Running the event.** Drops (a drop mid-round forfeits that match), editing a round's pairings,
-  test mode for entering a real event's pairings by hand, restarting with the same players, a list of
+  restarting with the same players, a list of
   saved players you can add with one tap, undo for mistakes, and standings as a spreadsheet file.
 - **Saving.** Everything is saved automatically on the device, even without internet. You can save a
   copy as a file, open it on another device, or (on a computer) have the app write to a file after
@@ -48,7 +48,8 @@ save file** on the other, or share one tournament live.
 
 ### Live sync for organizers
 
-Live sync is set up once by the organizer in *developer mode* (tap the title five times). It needs a
+Live sync is set up once by the organizer in *developer mode* (tap the title five times). Developer mode also has
+*test mode*, for replaying a real event by entering its pairings by hand, including re-pairing and editing rounds. It needs a
 free Firebase project: the steps are shown in the app's Live sync card. In short:
 create a Realtime Database, turn on Anonymous sign-in, publish the rules from
 [`firebase/database.rules.json`](firebase/database.rules.json), and paste the database address and Web

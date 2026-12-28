@@ -6,9 +6,21 @@ async function pickPlayer(page, key, name) {
   await page.locator('.btn.opt').filter({ hasText: new RegExp('^' + name + '( ·|$)') }).first().click();
 }
 
+test('test mode and re-pairing are developer-only', async ({ page }) => {
+  await fresh(page);
+  await addPlayers(page, ['A', 'B', 'C', 'D', 'E', 'F']);
+  await expect(page.locator('[data-s=manual]')).toHaveCount(0);
+  await page.click('[data-a=start]');
+  await expect(page.locator('[data-a=repair]')).toHaveCount(0);
+  await page.click('[data-a=dropAsk]');
+  await page.locator('.btn.opt').first().click();
+  await page.click('[data-a=close]');
+  await expect(page.locator('[data-a=repair]')).toHaveCount(0);
+});
+
 test('test mode: every round paired by hand, picker sorted by points then name', async ({ page }) => {
   const errs = trackErrors(page);
-  await fresh(page);
+  await fresh(page, '#dev');
   await addPlayers(page, ['Zed', 'amir', 'Bob', 'Carl']);
   await page.check('[data-s=manual]');
   await page.click('[data-a=start]');
@@ -53,7 +65,7 @@ test('dropping mid-round forfeits the match; re-adding undoes it; dropped player
 });
 
 test('editing a finished round keeps the results of unchanged tables', async ({ page }) => {
-  await fresh(page);
+  await fresh(page, '#dev');
   await addPlayers(page, ['A', 'B', 'C', 'D', 'E', 'F']);
   await page.check('[data-s=manual]');
   await page.click('[data-a=start]');

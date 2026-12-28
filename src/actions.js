@@ -52,6 +52,7 @@ export const actions = {
     if (m.res != null && r && (r.since || r.held)){ if (r.since) r.acc += now() - r.since; r.since = null; r.held = false; } },
   next: () => { if (activeCount() < 2){ return; } if (app.S.settings.manual) ui.draft = newDraft(); else pairNext(); },
   repair: () => {
+    if (!app.S.settings.manual) return;   // re-pairing is a test-mode tool
     const idx = app.S.rounds.length-1, rd = app.S.rounds.pop();
     if (app.S.settings.manual){ app.S.redo = rd; app.S.redoWarn = app.S.warnings[idx]; delete app.S.warnings[idx]; ui.draft = draftFrom(rd); }
     else { delete app.S.warnings[idx]; pairNext(); }

@@ -3,6 +3,13 @@
 Every published version of Yugioh Tournament Manager. The newest is at the top.
 The version number is shown in the app's Rules tab.
 
+## [1.3.0] - 2026-12-28
+
+### Changed
+- Round time and break length are chosen in Settings before the tournament starts, and can't be changed during it.
+- Test mode (choosing pairings by hand) is a developer-mode feature.
+- Re-pairing or editing a round is only available in test mode.
+
 ## [1.2.1] - 2026-12-28
 
 ### Changed

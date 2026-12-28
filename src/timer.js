@@ -1,7 +1,6 @@
 // The round clock, the break after it, and per-table judge pauses.
 import { app, now, ui } from './state.js';
 import { tr } from './i18n.js';
-import { pickBtn } from './picker.js';
 import { esc, save } from './storage.js';
 import { render } from './views.js';
 
@@ -80,7 +79,7 @@ export function extList(t, big){   // tables that have stopped time
 export function viewClock(){
   const t = clk(), {txt, cls} = clockText(t), ph = t.phase;
   let btns = '';
-  if (ph === 'idle') btns = `<button class="btn pri" data-a="tStart">▶ Start round</button>${pickBtn('s:roundMin')}${pickBtn('s:breakMin')}`;
+  if (ph === 'idle') btns = `<button class="btn pri" data-a="tStart">▶ Start round</button>`;
   else if (ph === 'over') btns = `<button class="btn" data-a="tReset">Reset clock</button>`;
   else btns = `${t.running ? `<button class="btn" data-a="tPause">❚❚ Pause</button>` : `<button class="btn pri" data-a="tResume">▶ Resume</button>`}<button class="btn sm" data-a="tSkip">${ph === 'round' ? 'End round → break' : 'End break'}</button><button class="btn sm danger" data-a="tReset">Reset</button>`;
   const sub = ph === 'round' && !t.running ? 'paused' : ph === 'break' ? 'next round soon' : ph === 'over' ? 'pair the next round' : ph === 'round' ? 'time left' : (app.S.settings.roundMin||50) + ' min · break ' + (app.S.settings.breakMin ?? 10) + ' min';
