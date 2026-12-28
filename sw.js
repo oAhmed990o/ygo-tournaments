@@ -1,6 +1,6 @@
 // Offline support: show the newest copy when online, the saved copy when offline.
 // __BUILD__ is replaced with the version at build time, so every release gets a fresh cache automatically.
-const CACHE = 'ytm-live-1.2.1-ed1d723';
+const CACHE = 'ytm-live-1.3.0-ab005f0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 // The page asks the new version to take over when the user presses "Reload" on the update message.
