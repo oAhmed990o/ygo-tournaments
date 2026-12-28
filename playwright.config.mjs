@@ -1,7 +1,7 @@
 // Browser tests. Locally you can point CHROME_PATH at an installed Chrome; on GitHub, Playwright's Chromium is used.
 import { defineConfig } from '@playwright/test';
 
-const APP_DIR = process.env.APP_DIR || '.';
+const APP_DIR = process.env.APP_DIR || 'dist';   // tests run against the built app
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60000,

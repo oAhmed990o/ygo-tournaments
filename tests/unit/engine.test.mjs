@@ -1,9 +1,10 @@
 // Unit tests for the Konami-style rules engine: round counts, pairings, points, tie-breakers, top cut.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine, lcg } from '../support/load-engine.mjs';
+import * as E from '../../src/engine.js';
+import { lcg } from '../support/load-engine.mjs';
 
-const E = loadEngine();
+
 const mk = (id) => ({ id, name: 'P' + id, dropped: false, rand: 0 });
 
 test('rounds and top cut follow the Konami table (Tier 1-2)', () => {

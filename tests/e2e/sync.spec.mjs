@@ -67,9 +67,9 @@ test('developer mode: hidden by default, 5 taps on the title toggles it, the dat
   await expect(page.locator('main')).toContainText('Live sync');
   await page.fill('#fbdb', DB); await page.click('[data-a=syncSetDb]');
   await expect(page.locator('[data-a=syncStart]')).toBeVisible();
-  await page.evaluate(() => { DB = { version: 2, current: Object.keys(DB.tournaments)[0], tournaments: DB.tournaments }; save(); });
+  await page.evaluate(() => { const { app, save } = window.__ytm; app.DB = { version: 2, current: Object.keys(app.DB.tournaments)[0], tournaments: app.DB.tournaments }; save(); });
   await page.reload();
-  expect(await page.evaluate(() => syncDb())).toBe(DB);
+  expect(await page.evaluate(() => window.__ytm.syncDb())).toBe(DB);
   for (let i = 0; i < 5; i++) await page.click('h1');
   await expect(page.locator('h1 .dev')).toHaveCount(0);
 });
