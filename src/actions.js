@@ -1,11 +1,12 @@
 // What every button does, plus the click/keyboard listeners and the full-page redraw.
-import { app, fresh, newId, norm, now, rosterAdd, rosterList, ui, undoRedo } from './state.js';
+import { app, fresh, newId, norm, now, rosterAdd, rosterList, ui, undoRedo, useDB } from './state.js';
 import { draftFrom, newDraft, playedMap, render, standingsCSV } from './views.js';
 import { activeCount, canLink, cutTarget, download, flushNow, linkHandle, save, stamp, store, totalRounds } from './storage.js';
 import { cutRounds, key, pairRound, standings } from './engine.js';
 import { CID, RULES, pushFull, sync, syncEnsure, joinLink, joinRoom, newPin, roomUrl, setDbAddr, setDev } from './sync.js';
 import { fb, setApiKey, token } from './fb.js';
 import { clearErrors } from './monitor.js';
+import { toggleFx, undo } from './a11y.js';
 import { T_ROUND, advance, beep, clk, leftOf, tpFold } from './timer.js';
 
 // ---------- Actions ----------
@@ -57,6 +58,11 @@ export const actions = {
   restartAsk: () => { ui.modal = 'restart'; },
   dropAsk: () => { ui.modal = 'drop'; },
   clearErrors: () => { clearErrors(); },
+  toggleFx: () => { toggleFx(); },
+  undo: () => {   // put back the data from before the last removing action
+    const s = undo(); if (!s) return;
+    useDB(s.DB); ui.tab = s.tab; ui.round = s.round; ui.modal = null;
+  },
   applyUpdate: () => { const w = ui.update; ui.update = null; ui.updating = true; flushNow(); if (w) w.postMessage('SKIP_WAITING'); },
   laterUpdate: () => { ui.update = null; },
   titleTap: () => { const t = Date.now(); app.taps = app.taps.filter(x => t - x < 3000); app.taps.push(t); if (app.taps.length >= 5){ app.taps = []; setDev(!app.devMode); } },
@@ -200,4 +206,4 @@ export const actions = {
   }
 };
 
-export const VIEW = new Set(['restartAsk','dropAsk','applyUpdate','laterUpdate','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
+export const VIEW = new Set(['restartAsk','dropAsk','toggleFx','applyUpdate','laterUpdate','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);

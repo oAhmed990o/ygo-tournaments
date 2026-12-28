@@ -1,6 +1,7 @@
 // Start-up: load saved data, open the right tournament, draw the screen, connect sync.
 import './styles.css';
 import { startMonitoring } from './monitor.js';
+import { UNDOABLE, applyFx, keyboard, remember, snapshot } from './a11y.js';
 import { app, loadDB, mergeDB, norm, rosterAdd, ui, undoRedo, useDB } from './state.js';
 import { boot, flushNow, save } from './storage.js';
 import { tick } from './timer.js';
@@ -9,6 +10,7 @@ import { VIEW, actions, addPlayer } from './actions.js';
 import { render } from './views.js';
 
 startMonitoring();
+applyFx();
 app.skew = 0;
 app.DB = loadDB();
 Object.values(app.DB.tournaments).forEach(undoRedo);
@@ -31,12 +33,18 @@ if (/(^|[#&])dev($|&)/.test(location.hash.slice(1))){ app.devMode = true; try { 
 app.taps = [];
 document.addEventListener('click', e => {
   const t = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-a]')); if (!t || !actions[t.dataset.a]) return;
-  const n = t.dataset.a;
-  const r = actions[n](t.dataset);
+  run(t.dataset.a, t.dataset);
+});
+// Runs one action: keeps an undo copy for actions that remove or replace something, saves, redraws.
+function run(n, data = {}){
+  const before = UNDOABLE[n] ? snapshot() : null;
+  const r = actions[n](data);
   if (!VIEW.has(n)) app.S.updated = Date.now();
+  if (before) remember(UNDOABLE[n], before);
   save(); render();
   if (r && r.then) r.then(() => render());
-});
+}
+document.addEventListener('ytm-redraw', () => render());
 document.addEventListener('change', ev => {
   const e = { target: /** @type {HTMLInputElement} */ (ev.target), key: /** @type {KeyboardEvent} */ (ev).key };
   if (e.target.id === 'openFileInput'){
@@ -55,7 +63,10 @@ document.addEventListener('input', ev => {
   ui.filter = e.target.value; const f = norm(ui.filter);
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.sv')).forEach(el => { el.hidden = !!f && !el.dataset.name.includes(f); });
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target).id === 'pname') addPlayer(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target).id === 'pname') return addPlayer();
+  keyboard(e, (n) => run(n));
+});
 save();
 render();
 boot().then(render).then(joinFromHash).then(() => cleanupOwned()).catch(() => {});

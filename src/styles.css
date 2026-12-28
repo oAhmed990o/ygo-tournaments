@@ -177,3 +177,14 @@ h1[data-a]{cursor:default;user-select:none;-webkit-user-select:none}
 @media(max-width:620px){.match.tm{grid-template-columns:28px 1fr 60px 34px}.match.tm .rbs,.match.tm .pl.r{grid-column:2/-1}.match.tm .tt{grid-row:1;grid-column:3}.match.tm .sq{grid-row:1;grid-column:4}.match{grid-template-columns:28px 1fr}.match .rbs,.match .pl.r{grid-column:2}.pl.r{text-align:left;justify-self:start}}
 
 .errs{list-style:none;margin:0 0 10px;padding:0}.errs li{border-bottom:1px solid #ffffff30;padding:6px 0}.errs small{display:block;color:var(--muted)}.errs pre{margin:4px 0 0;font-size:11px;white-space:pre-wrap;color:var(--muted)}
+
+/* ---- accessibility ---- */
+:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* "Reduce effects": no blur, grain, scanlines or blinking. Also used when the device asks for less motion or more contrast. */
+html.plain::before{filter:none}
+html.plain body::before,html.plain body::after{display:none}
+html.plain header,html.plain nav,html.plain main{filter:none}
+html.plain .tclk.blink{animation:none}
+@media (prefers-reduced-motion: reduce){.tclk.blink{animation:none}}
+.toast.undo{display:flex;gap:10px;align-items:center}

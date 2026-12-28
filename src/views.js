@@ -1,5 +1,6 @@
 // Screens: each function returns the HTML for one part of the app.
 import { errorsCard } from './monitor.js';
+import { displayCard, enhance, undoBar } from './a11y.js';
 import { BUILD, STAGING, VERSION, app, norm, rosterList, ui } from './state.js';
 import { activeCount, canLink, champion, cutTarget, esc, fmtDate, nameOf, phase, roundDone, saveLabel, store, swissDone, tName, totalRounds, withT } from './storage.js';
 import { syncChip, syncEnsure, viewSync } from './sync.js';
@@ -222,7 +223,7 @@ export function viewTournaments(){
     </div>
     ${ui.fileMsg ? `<p class="muted" style="margin-bottom:0">${esc(ui.fileMsg)}</p>` : ''}
     <input type="file" id="openFileInput" accept=".json,application/json,text/plain" hidden>
-  </div>` + (topJoin ? '' : viewSync()) + errorsCard();
+  </div>` + (topJoin ? '' : viewSync()) + displayCard() + errorsCard();
 }
 
 export function modal(){
@@ -247,6 +248,7 @@ export function modal(){
 
 export function render(){
   const views = {tournaments:viewTournaments, players:viewPlayers, rounds:viewRounds, standings:viewStandings, cut:viewCut, rules:viewRules};
-  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + updateBar() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
+  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + updateBar() + undoBar() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
   tick(); syncEnsure();
+  enhance(document.getElementById('app'));
 }
