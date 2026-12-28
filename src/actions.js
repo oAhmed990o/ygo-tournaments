@@ -69,7 +69,7 @@ export const actions = {
   },
   copyRules: () => { try { navigator.clipboard.writeText(RULES); ui.syncMsg = 'Rules copied.'; ui.syncErr = false; } catch(e){} },
   pinNew: () => newPin(),
-  syncStart: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); app.S.room = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('').slice(0, 14); app.S.rev = now(); app.S.by = CID; ui.syncMsg = ''; return new Promise(r => setTimeout(r, 50)).then(newPin); },
+  syncStart: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); app.S.room = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('').slice(0, 14); ui.syncMsg = ''; return new Promise(r => setTimeout(r, 50)).then(newPin); },
   syncStop: () => { delete app.S.room; delete app.S.pin; delete app.S.pinAt; ui.syncMsg = 'This device stopped sharing. Other devices keep their copy.'; ui.syncErr = false; },
   syncJoin: () => joinRoom(/** @type {HTMLInputElement} */ (document.getElementById('joincode')).value),
   copyLink: () => { try { navigator.clipboard.writeText(joinLink()); ui.syncMsg = 'Join link copied. Send it on WhatsApp, for example.'; ui.syncErr = false; } catch(e){} },

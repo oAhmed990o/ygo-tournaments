@@ -19,8 +19,8 @@ addEventListener('pagehide', flushNow);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
 app.actx = null;
 setInterval(tick, 250);
-setInterval(() => { if (sync.pending) syncPush(true); }, 4000);
-addEventListener('online', () => { if (sync.pending) syncPush(true); });
+setInterval(() => { if (sync.pending) syncPush(); }, 4000);
+addEventListener('online', () => { if (sync.pending) syncPush(); });
 // Developer mode: Live sync setup is hidden from regular users.
 // Turn it on or off by tapping the app title 5 times (or by opening the app with #dev at the end of the address).
 try { if (app.DB.sync && app.DB.sync.db && !localStorage.getItem('ytm-db')) localStorage.setItem('ytm-db', app.DB.sync.db); } catch(e){}

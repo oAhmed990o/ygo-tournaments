@@ -58,6 +58,36 @@ test('live sync: share with a 6-digit code, results, table pauses and the clock 
   errA.check(); errB.check();
 });
 
+test('live sync: two devices changing different tables at once both keep their change', async ({ browser }) => {
+  const A = await (await browser.newContext()).newPage();
+  await setupLaptop(A);
+  await addPlayers(A, names(8));
+  await A.click('[data-a=start]');
+  await tab(A, 'tournaments');
+  await A.click('[data-a=syncStart]');
+  await expect(A.locator('.pin')).toBeVisible();
+  const pin = (await A.locator('.pin').innerText()).replace(/\s/g, '');
+  const B = await (await browser.newContext()).newPage();
+  await fresh(B);
+  await B.evaluate((db) => localStorage.setItem('ytm-db', db), DB);
+  await B.reload(); await tab(B, 'tournaments');
+  await B.fill('#joincode', pin); await B.click('[data-a=syncJoin]');
+  await expect(B.locator('header')).toContainText('synced');
+  await tab(A, 'rounds'); await tab(B, 'rounds');
+  // click at the same time on different tables
+  await Promise.all([
+    A.locator('.match').nth(0).locator('.rb').first().click(),
+    B.locator('.match').nth(3).locator('.rb').first().click(),
+  ]);
+  for (const P of [A, B]) {
+    await expect(P.locator('.match').nth(0).locator('.rb.on')).toHaveCount(1);
+    await expect(P.locator('.match').nth(3).locator('.rb.on')).toHaveCount(1);
+  }
+  // a reload keeps everything, and nothing is sent twice
+  await B.reload(); await tab(B, 'rounds');
+  await expect(B.locator('.match .rb.on')).toHaveCount(2);
+});
+
 test('developer mode: hidden by default, 5 taps on the title toggles it, the database address stays saved', async ({ page }) => {
   await fresh(page);
   await tab(page, 'tournaments');

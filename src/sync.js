@@ -3,6 +3,7 @@ import qrcode from 'qrcode-generator';
 import { app, now, rosterAdd, ui } from './state.js';
 import { esc, hhmm, save, tName } from './storage.js';
 import { render } from './views.js';
+import { applyOps, canon, diff, fromCanon, normalizeTournament } from './sync-diff.js';
 
 // ---------- Live sync: judge's phone <-> laptop, through a free Firebase Realtime Database ----------
 // Each synced tournament has a room. Every change is sent to the room, and every device in the room
@@ -11,7 +12,7 @@ export const HOSTED = 'https://oahmed990o.github.io/ygo-tournaments/';
 
 export const CID = Math.random().toString(36).slice(2, 10);
 
-export var sync = {room:null, es:null, state:'off', lastJSON:'', timer:null, pending:false, applying:false};
+export var sync = {room:null, es:null, state:'off', base:null, timer:null, pending:false, applying:false};
 
 // The organizer's database, built in so any device can join with a short code. Can be changed in developer mode.
 export const DEFAULT_DB = '';
@@ -30,20 +31,28 @@ export const roomUrl = (r, sub = '') => `${syncDb()}/rooms/${r}${sub}.json`;
 
 export const inClaude = /claude|anthropic/.test(location.hostname);
 
-export const content = t => { const c = {...t}; delete c.rev; delete c.by; delete c.updated; return JSON.stringify(c); };
+// What gets synced: the whole tournament except fields that belong to this device only.
+const LOCAL_ONLY = ['room'];
+export const syncable = (t) => { const c = { ...t }; LOCAL_ONLY.forEach((k) => delete c[k]); return canon(c); };
+// sync.base is our copy of what the server has for this room (in Firebase's shape). Changes are
+// diff(base, current); it is kept on the device so changes made offline survive a reload.
+const baseKey = (room) => 'ytm-base-' + room;
+function setBase(b){ sync.base = b; try { if (sync.room) localStorage.setItem(baseKey(sync.room), JSON.stringify(b)); } catch(e){} }
+function loadBase(room){ try { const j = localStorage.getItem(baseKey(room)); return j ? JSON.parse(j) : null; } catch(e){ return null; } }
+const stripMeta = (o) => { if (o && typeof o === 'object'){ delete o._m; delete o.ping; } return o; };
 
 export function syncEnsure(){   // keep a live connection to the room of the open tournament
   const want = syncDb() && app.S.room ? app.S.room : null;
   if (want === sync.room) return;
   if (sync.es){ sync.es.close(); sync.es = null; }
-  sync.room = want; sync.lastJSON = want ? content(app.S) : ''; sync.state = want ? 'connecting' : 'off';
+  sync.room = want; sync.base = want ? loadBase(want) : null; sync.state = want ? 'connecting' : 'off';
   if (!want) return;
   measureSkew(want);
   try {
     const es = sync.es = new EventSource(roomUrl(want));
-    es.addEventListener('put', e => onRemote(e, want));
-    es.addEventListener('patch', e => onRemote(e, want));
-    es.onopen = () => { sync.state = 'live'; paintSync(); if (sync.pending) syncPush(true); };
+    es.addEventListener('put', e => onRemote(e, want, 'put'));
+    es.addEventListener('patch', e => onRemote(e, want, 'patch'));
+    es.onopen = () => { sync.state = 'live'; paintSync(); };
     es.onerror = () => { sync.state = navigator.onLine === false ? 'offline' : 'connecting'; paintSync(); };
     es.addEventListener('cancel', () => { sync.state = 'denied'; paintSync(); });
   } catch(e){ sync.state = 'offline'; }
@@ -54,42 +63,76 @@ export async function measureSkew(room){   // ask the server for its time once, 
     const v = await r.json(); if (typeof v === 'number') app.skew = Math.round(v - (t0 + t1) / 2); } catch(e){}
 }
 
-export function onRemote(e, room){
-  if (room !== sync.room) return;
-  let m; try { m = JSON.parse(e.data); } catch(_){ return; }
-  sync.state = 'live';
-  if (!m || m.path !== '/') return;            // small writes inside the room (clock checks) are not tournament changes
-  const t = m.data;
-  if (!t || !t.id || !Array.isArray(t.players)){ syncPush(true); paintSync(); return; }   // empty room: send ours
-  if (t.by === CID && t.rev === app.S.rev){ sync.lastJSON = content(app.S); paintSync(); return; } // our own change coming back
-  if ((t.rev || 0) < (app.S.rev || 0)){ syncPush(true); return; }   // we have newer changes (made while offline)
-  delete t.ping; t.room = room; t.players = t.players || []; t.rounds = t.rounds || []; t.warnings = t.warnings || {}; t.settings = t.settings || {};
-  t.rounds = t.rounds.map(rd => rd || []);
+function replaceOpen(t){   // swap the open tournament for t, keeping the screen in a sensible place
   const before = app.S.rounds.length, oldId = app.S.id;
   if (t.id !== oldId) delete app.DB.tournaments[oldId];
   app.DB.tournaments[t.id] = t; app.DB.current = t.id; app.S = t;
   if (app.S.rounds.length !== before){ ui.round = Math.max(0, app.S.rounds.length - 1); ui.draft = null; }
   if (app.S.started && ui.tab === 'players' && !before) ui.tab = 'rounds';
-  sync.lastJSON = content(app.S);
   sync.applying = true; save(); sync.applying = false; render();
 }
 
-export function syncQueue(){   // called on every save: send the tournament if it changed here
+export function onRemote(e, room, kind){
+  if (room !== sync.room) return;
+  let m; try { m = JSON.parse(e.data); } catch(_){ return; }
+  sync.state = 'live';
+  if (!m || typeof m.path !== 'string') return;
+  if (m.path === '/'){
+    if (kind === 'put'){   // the full room: on connect, and after reconnecting
+      const data = stripMeta(m.data);
+      if (!data || !data.id){ pushFull(); paintSync(); return; }   // empty room: send ours
+      const mine = sync.base ? diff(sync.base, syncable(app.S)) : {};   // changes made here that the server hasn't got yet
+      const t = normalizeTournament(fromCanon(data)); t.room = room;
+      applyOps(t, mine); normalizeTournament(t);
+      setBase(canon(data));
+      replaceOpen(t);
+      if (Object.keys(mine).length) syncPush();
+      paintSync(); return;
+    }
+    m.path = '';   // a patch at the top: its keys are paths
+  }
+  if (/^\/(ping|_m)(\/|$)/.test(m.path)) return;   // clock checks and change labels are not tournament data
+  const pre = m.path.replace(/^\//, '');
+  const ops = {};
+  if (kind === 'patch') for (const [k, v] of Object.entries(m.data || {})) ops[pre ? pre + '/' + k : k] = v;
+  else ops[pre] = m.data;
+  const fromMe = ops['_m/by'] === CID || (ops._m && ops._m.by === CID);
+  for (const k of Object.keys(ops)) if (/^(_m|ping)(\/|$)/.test(k)) delete ops[k];
+  if (!sync.base) sync.base = {};
+  applyOps(sync.base, ops, true); setBase(sync.base);
+  if (fromMe || !Object.keys(ops).length) { paintSync(); return; }   // our own change coming back
+  const t = app.S; applyOps(t, ops); normalizeTournament(t);
+  replaceOpen(t);
+}
+
+export function syncQueue(){   // called on every save: send what changed here
   if (!sync.room || sync.applying || app.S.room !== sync.room) return;
-  if (content(app.S) === sync.lastJSON) return;
-  app.S.rev = now(); app.S.by = CID;
+  if (!sync.base){ sync.pending = true; return; }   // wait until we know what the server has
+  if (!Object.keys(diff(sync.base, syncable(app.S))).length) return;
   clearTimeout(sync.timer); sync.timer = setTimeout(() => syncPush(), 120);
 }
 
-export async function syncPush(force){
+async function send(method, url, body){
+  const r = await fetch(url, {method, body:JSON.stringify(body)});
+  if (!r.ok) throw r.status;
+}
+async function pushFull(){   // a new room: send the whole tournament once
+  const room = sync.room; if (!room) return;
+  const full = syncable(app.S);
+  try { await send('PUT', roomUrl(room), {...full, _m:{by:CID, at:{'.sv':'timestamp'}}}); setBase(full); sync.pending = false; }
+  catch(e){ sync.pending = true; sync.state = (e === 401 || e === 403) ? 'denied' : 'offline'; }
+  paintSync();
+}
+export async function syncPush(){
   clearTimeout(sync.timer); sync.timer = null;
   const room = sync.room; if (!room || app.S.room !== room) return;
-  const j = content(app.S); if (!force && j === sync.lastJSON) return;
-  if (force && !app.S.rev){ app.S.rev = now(); app.S.by = CID; }
+  if (!sync.base) return pushFull();
+  const ops = diff(sync.base, syncable(app.S));
+  if (!Object.keys(ops).length){ sync.pending = false; paintSync(); return; }
   try {
-    const r = await fetch(roomUrl(room), {method:'PUT', body:JSON.stringify(app.S)});
-    if (!r.ok) throw r.status;
-    sync.lastJSON = j; sync.pending = false; if (sync.state !== 'live' && sync.es && sync.es.readyState === 1) sync.state = 'live';
+    await send('PATCH', roomUrl(room), {...ops, '_m/by':CID, '_m/at':{'.sv':'timestamp'}});
+    if (sync.room === room){ applyOps(sync.base, ops, true); setBase(sync.base); }
+    sync.pending = false; if (sync.state !== 'live' && sync.es && sync.es.readyState === 1) sync.state = 'live';
   } catch(e){ sync.pending = true; sync.state = (e === 401 || e === 403) ? 'denied' : 'offline'; }
   paintSync();
 }
@@ -177,9 +220,9 @@ export async function joinRoom(code, db){
   if (!/^[a-z0-9]{12,}$/i.test(code)){ ui.syncMsg = 'That is not a join code.'; ui.syncErr = true; return; }
   if (!syncDb()){ ui.syncMsg = 'Set up the database first, or open the join link from the other device.'; ui.syncErr = true; return; }
   try {
-    const r = await fetch(roomUrl(code)); if (!r.ok) throw r.status; const t = await r.json();
+    const r = await fetch(roomUrl(code)); if (!r.ok) throw r.status; const raw = await r.json(); const t = raw && fromCanon(raw);
     if (!t || !t.id || !Array.isArray(t.players)) { ui.syncMsg = 'No shared tournament with that code.'; ui.syncErr = true; return; }
-    delete t.ping; t.room = code; t.rounds = (t.rounds || []).map(rd => rd || []); t.warnings = t.warnings || {}; t.settings = t.settings || {};
+    delete t._m; delete t.ping; normalizeTournament(t); t.room = code;
     Object.values(app.DB.tournaments).forEach(x => { if (x.room === code && x.id !== t.id) delete app.DB.tournaments[x.id]; });
     app.DB.tournaments[t.id] = t; app.DB.current = t.id; app.S = t; ui.draft = null;
     t.players.forEach(p => rosterAdd(p.name));
