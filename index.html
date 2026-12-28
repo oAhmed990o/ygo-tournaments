@@ -171,6 +171,9 @@ pre.rules{background:#0b0c10;border:2px solid #6d7077;padding:8px;font-size:12px
 .syncbox .qr svg{display:block;width:100%;height:auto}
 .code{font-size:18px;letter-spacing:2px;color:var(--amber)}
 .err{color:#ff8a98}
+.dev{font-size:11px;letter-spacing:1px;background:var(--amber);color:#1a1100;padding:1px 6px;vertical-align:middle;text-shadow:none}
+h1[data-a]{cursor:default;user-select:none;-webkit-user-select:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:#0b0c10;border:2px solid var(--amber);color:var(--text);padding:8px 16px;box-shadow:0 4px 14px #000c}
 .big{position:fixed;inset:0;z-index:20;background:#05060a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;cursor:pointer;text-align:center}
 .big .ph{font-size:4vh;letter-spacing:.5vh;text-transform:uppercase;color:var(--text);text-shadow:var(--outline)}
 .big .tclk{font-size:26vh;line-height:1}
@@ -465,7 +468,7 @@ function phase(){
 // ---------- Views ----------
 function header(){
   const sub = S.name ? `<div class="tsub">${esc(S.name)}</div>` : '';
-  return `<header><div><h1>Yugioh Tournament Manager</h1>${sub}</div><div class="hr">${syncChip()}${store.reconnect ? `<button class="btn sm pri" data-a="reconnect">Reconnect save file</button>` : (([c,l]) => `<span class="saved ${c}">${esc(l)}</span>`)(saveLabel())}<div class="badge">${phase()}</div></div></header>`;
+  return `<header><div><h1 data-a="titleTap">Yugioh Tournament Manager${devMode ? ' <span class="dev">DEV</span>' : ''}</h1>${sub}</div><div class="hr">${syncChip()}${store.reconnect ? `<button class="btn sm pri" data-a="reconnect">Reconnect save file</button>` : (([c,l]) => `<span class="saved ${c}">${esc(l)}</span>`)(saveLabel())}<div class="badge">${phase()}</div></div></header>`;
 }
 function tabs(){
   const t = [['tournaments','Tournaments'],['players','Players'],['rounds','Rounds'],['standings','Standings'],['cut','Top Cut'],['rules','Rules']];
@@ -806,7 +809,7 @@ function modal(){
 
 function render(){
   const views = {tournaments:viewTournaments, players:viewPlayers, rounds:viewRounds, standings:viewStandings, cut:viewCut, rules:viewRules};
-  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock();
+  document.getElementById('app').innerHTML = header() + tabs() + `<main class="${ui.tab==='rounds'?'wide':''}">` + views[ui.tab]() + '</main>' + modal() + bigClock() + (ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : '');
   tick(); syncEnsure();
 }
 
@@ -889,7 +892,15 @@ const syncStateText = () => ({live: sync.pending ? 'Connected · sending…' : '
 const joinLink = () => ((/^https:$/.test(location.protocol) && !inClaude) ? location.origin + location.pathname : HOSTED) + '#join=' + S.room + '&db=' + encodeURIComponent(syncDb());
 function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(5, 3); } catch(e){ return ''; } }
 const RULES = '{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    "rooms": {\n      "$room": {\n        ".read": "$room.length >= 12",\n        ".write": "$room.length >= 12"\n      }\n    }\n  }\n}';
+// Developer mode: Live sync setup is hidden from regular users.
+// Turn it on or off by tapping the app title 5 times (or by opening the app with #dev at the end of the address).
+let devMode = (() => { try { return localStorage.getItem('ytm-dev') === '1'; } catch(e){ return false; } })();
+function setDev(on){ devMode = on; try { localStorage.setItem('ytm-dev', on ? '1' : '0'); } catch(e){} toast(on ? 'Developer mode on' : 'Developer mode off'); }
+if (/(^|[#&])dev($|&)/.test(location.hash.slice(1))){ devMode = true; try { localStorage.setItem('ytm-dev', '1'); } catch(e){} history.replaceState(null, '', location.pathname + location.search); }
+let taps = [];
+function toast(msg){ ui.toast = msg; clearTimeout(ui.toastT); ui.toastT = setTimeout(() => { ui.toast = ''; render(); }, 2500); }
 function viewSync(){
+  if (!devMode && !S.room) return '';   // regular users only see sync when they joined a shared tournament
   const db = syncDb();
   if (inClaude) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2><p class="muted" style="margin:0">Live sync works in the hosted app (${esc(HOSTED)}) and the installed Ubuntu/Windows app, not inside Claude.</p></div>`;
   if (!db || ui.syncSetup) return `<div class="card"><h2>Live sync · phone ↔ laptop</h2>
@@ -986,6 +997,7 @@ const actions = {
   },
   restartAsk: () => { ui.modal = 'restart'; },
   dropAsk: () => { ui.modal = 'drop'; },
+  titleTap: () => { const t = Date.now(); taps = taps.filter(x => t - x < 3000); taps.push(t); if (taps.length >= 5){ taps = []; setDev(!devMode); } },
   syncSetupOn: () => { ui.syncSetup = true; ui.syncMsg = ''; },
   syncSetupOff: () => { ui.syncSetup = false; ui.syncMsg = ''; },
   syncSetDb: () => {
@@ -1117,7 +1129,7 @@ const actions = {
     } catch(e){ ui.err = 'That doesn’t look like a valid backup.'; }
   }
 };
-const VIEW = new Set(['restartAsk','dropAsk','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
+const VIEW = new Set(['restartAsk','dropAsk','titleTap','syncSetupOn','syncSetupOff','copyRules','copyLink','tBig','tBigOff','linkFile','reconnect','openFile','saveCopy','saveCSV','forgetAsk','forget','restartCopy','pick','tab','round','close','backup','restore','copyBackup','openT','delAsk','confirmDel','newT','doRestore']);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if (!t || !actions[t.dataset.a]) return;
   const n = t.dataset.a;
