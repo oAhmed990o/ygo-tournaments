@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+import { fresh, tab, addPlayers, names, DB, trackErrors } from './helpers.mjs';
+
+async function setupLaptop(page) {
+  await fresh(page, '#dev');
+  await tab(page, 'tournaments');
+  await page.fill('#fbdb', DB);
+  await page.click('[data-a=syncSetDb]');
+  await expect(page.locator('[data-a=syncStart]')).toBeVisible();
+}
+
+test('live sync: share with a 6-digit code, results, table pauses and the clock reach the other device', async ({ browser }) => {
+  const A = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errA = trackErrors(A);
+  await setupLaptop(A);
+  await addPlayers(A, names(4));
+  await tab(A, 'tournaments');
+  await A.click('[data-a=syncStart]');
+  await expect(A.locator('.pin')).toBeVisible();
+  const pin = (await A.locator('.pin').innerText()).replace(/\s/g, '');
+  expect(pin).toMatch(/^\d{6}$/);
+  await expect(A.locator('header')).toContainText('synced');
+
+  const phoneCtx = await browser.newContext({ viewport: { width: 400, height: 800 }, isMobile: true });
+  const B = await phoneCtx.newPage();
+  const errB = trackErrors(B);
+  await fresh(B);
+  await B.evaluate((db) => { localStorage.setItem('ytm-db', db); }, DB);
+  await B.reload();
+  await tab(B, 'tournaments');
+  await expect(B.locator('main .card h2').first()).toHaveText('Join a live tournament');
+  await expect(B.locator('main')).not.toContainText('Share this tournament');
+  await B.fill('#joincode', '000 001');
+  await B.click('[data-a=syncJoin]');
+  await expect(B.locator('main')).toContainText('No tournament with that code');
+  await B.fill('#joincode', pin.slice(0, 3) + ' ' + pin.slice(3));
+  await B.click('[data-a=syncJoin]');
+  await expect(B.locator('.plist li')).toHaveCount(4);
+  await expect(B.locator('header')).toContainText('synced');
+
+  await tab(A, 'players'); await A.click('[data-a=start]');
+  await tab(B, 'rounds');
+  await expect(B.locator('.match')).toHaveCount(2);
+  await B.locator('.match').first().locator('.rb').first().click();
+  await expect(A.locator('.match').first().locator('.rb.on')).toHaveCount(1);
+  await A.click('[data-a=tStart]');
+  await expect(B.locator('[data-a=tPause]')).toBeVisible();
+  await B.locator('.match').nth(1).locator('.sq').click();
+  await expect(A.locator('.match').nth(1).locator('.sq.on')).toHaveCount(1);
+  await B.click('[data-a=tPause]');
+  await expect(A.locator('[data-a=tResume]')).toBeVisible();
+
+  // phone loses signal: its change is sent when it comes back
+  await phoneCtx.setOffline(true);
+  await B.locator('.match').nth(1).locator('.rb').nth(2).click();
+  await phoneCtx.setOffline(false);
+  await expect(A.locator('.match').nth(1).locator('.rb.on')).toHaveCount(1, { timeout: 15000 });
+  errA.check(); errB.check();
+});
+
+test('developer mode: hidden by default, 5 taps on the title toggles it, the database address stays saved', async ({ page }) => {
+  await fresh(page);
+  await tab(page, 'tournaments');
+  await expect(page.locator('main')).not.toContainText('Live sync');
+  for (let i = 0; i < 5; i++) await page.click('h1');
+  await expect(page.locator('h1 .dev')).toBeVisible();
+  await expect(page.locator('main')).toContainText('Live sync');
+  await page.fill('#fbdb', DB); await page.click('[data-a=syncSetDb]');
+  await expect(page.locator('[data-a=syncStart]')).toBeVisible();
+  await page.evaluate(() => { DB = { version: 2, current: Object.keys(DB.tournaments)[0], tournaments: DB.tournaments }; save(); });
+  await page.reload();
+  expect(await page.evaluate(() => syncDb())).toBe(DB);
+  for (let i = 0; i < 5; i++) await page.click('h1');
+  await expect(page.locator('h1 .dev')).toHaveCount(0);
+});
