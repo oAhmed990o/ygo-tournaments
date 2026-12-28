@@ -7,7 +7,7 @@
 import { app } from './state.js';
 import { syncDb } from './sync.js';
 
-export const DEFAULT_KEY = '';   // the organizer's public Web API key (safe to publish; the rules do the protecting)
+export const DEFAULT_KEY = 'AIzaSyCkCG3veSMbe21HlYm7e9Kuhzs39TB8SNs';   // the organizer's public Web API key (safe to publish; the rules do the protecting)
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 export const apiKey = () => (app.DB.sync && app.DB.sync.key) || ls.get('ytm-key') || DEFAULT_KEY;
 export function setApiKey(k) { app.DB.sync = { ...(app.DB.sync || {}), key: k }; ls.set('ytm-key', k); }

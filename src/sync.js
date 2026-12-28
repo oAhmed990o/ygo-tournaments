@@ -17,7 +17,7 @@ export const CID = Math.random().toString(36).slice(2, 10);
 export var sync = {room:null, es:null, state:'off', base:null, timer:null, pending:false, applying:false, hold:null, skewed:false};
 
 // The organizer's database, built in so any device can join with a short code. Can be changed in developer mode.
-export const DEFAULT_DB = '';
+export const DEFAULT_DB = 'https://ygo-tm-default-rtdb.europe-west1.firebasedatabase.app';
 
 // The database address is kept in its own place on each device, so opening files, restoring backups or
 // switching tournaments never drops it. Only "Save" in developer mode (a deliberate change) replaces it.

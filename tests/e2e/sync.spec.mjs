@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { fresh, tab, addPlayers, names, DB, trackErrors } from './helpers.mjs';
 
+// The database and sign-in key are built into the app, so the organizer only turns on developer mode.
 async function setupLaptop(page) {
   await fresh(page, '#dev');
   await tab(page, 'tournaments');
-  await page.fill('#fbdb', DB);
-  await page.click('[data-a=syncSetDb]');
   await expect(page.locator('[data-a=syncStart]')).toBeVisible();
 }
 
@@ -95,6 +94,7 @@ test('developer mode: hidden by default, 5 taps on the title toggles it, the dat
   for (let i = 0; i < 5; i++) await page.click('h1');
   await expect(page.locator('h1 .dev')).toBeVisible();
   await expect(page.locator('main')).toContainText('Live sync');
+  await page.click('[data-a=syncSetupOn]');   // change the database on purpose
   await page.fill('#fbdb', DB); await page.click('[data-a=syncSetDb]');
   await expect(page.locator('[data-a=syncStart]')).toBeVisible();
   await page.evaluate(() => { const { app, save } = window.__ytm; app.DB = { version: 2, current: Object.keys(app.DB.tournaments)[0], tournaments: app.DB.tournaments }; save(); });
@@ -102,4 +102,13 @@ test('developer mode: hidden by default, 5 taps on the title toggles it, the dat
   expect(await page.evaluate(() => window.__ytm.syncDb())).toBe(DB);
   for (let i = 0; i < 5; i++) await page.click('h1');
   await expect(page.locator('h1 .dev')).toHaveCount(0);
+});
+
+test('a brand-new phone uses the built-in database and shows the Join box with no setup', async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => localStorage.removeItem('ytm-db'));
+  await page.reload();
+  expect(await page.evaluate(() => window.__ytm.syncDb())).toMatch(/^https:\/\/ygo-tm-default-rtdb\.europe-west1\.firebasedatabase\.app$/);
+  await tab(page, 'tournaments');
+  await expect(page.locator('main .card h2').first()).toHaveText('Join a live tournament');
 });

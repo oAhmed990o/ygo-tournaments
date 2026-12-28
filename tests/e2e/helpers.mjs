@@ -2,9 +2,10 @@ import { expect } from '@playwright/test';
 
 export const DB = 'http://127.0.0.1:47910';
 
+// Every test device talks to the local Firebase stand-in, never to the real database built into the app.
 export async function fresh(page, hash = '') {
   await page.goto('/' + hash);
-  await page.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('ytm-tm'); });
+  await page.evaluate((db) => { localStorage.clear(); indexedDB.deleteDatabase('ytm-tm'); localStorage.setItem('ytm-db', db); localStorage.setItem('ytm-auth-host', db); }, DB);
   await page.goto('/' + hash);
 }
 export async function tab(page, name) { await page.click(`[data-a=tab][data-v=${name}]`); }

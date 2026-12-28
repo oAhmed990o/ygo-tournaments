@@ -3,6 +3,11 @@
 Every published version of Yugioh Tournament Manager. The newest is at the top.
 The version number is shown in the app's Rules tab.
 
+## [1.3.1] - 2026-12-28
+
+### Changed
+- Live sync is built in: every device uses the organizer's database and signs in automatically, so phones see "Join a live tournament" with no setup. Shared tournaments are now member-only.
+
 ## [1.3.0] - 2026-12-28
 
 ### Changed
