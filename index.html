@@ -349,6 +349,7 @@ let DB = loadDB();
 Object.values(DB.tournaments).forEach(undoRedo);
 function mergeDB(a, b){   // union of two saves; for the same tournament the most recently edited copy wins
   const out = {version:2, current:a.current || b.current, tournaments:{...(a.tournaments||{})}, roster:[...(a.roster||[])]};
+  if (a.sync || b.sync) out.sync = a.sync || b.sync;
   Object.values(b.tournaments||{}).forEach(t => { const o = out.tournaments[t.id]; if (!o || (t.updated||0) > (o.updated||0)) out.tournaments[t.id] = t; });
   (b.roster||[]).forEach(n => { if (!out.roster.some(r => r.toLowerCase() === n.toLowerCase())) out.roster.push(n); });
   if (!a.roster && !b.roster) delete out.roster;
@@ -369,7 +370,8 @@ DB.current = S.id;
 ui.tab = S.started ? 'rounds' : 'players'; ui.round = Math.max(0, S.rounds.length-1);
 function useDB(o){   // switch to a save that came from a file
   if (!o || !o.tournaments || !Object.keys(o.tournaments).length){ const t = fresh(); o = {version:2, current:t.id, tournaments:{[t.id]:t}, roster:o && o.roster}; }
-  DB = o; Object.values(DB.tournaments).forEach(undoRedo);
+  const keepSync = DB && DB.sync; DB = o; if (!DB.sync && keepSync) DB.sync = keepSync;
+  Object.values(DB.tournaments).forEach(undoRedo);
   if (!Array.isArray(DB.roster)){ DB.roster = []; Object.values(DB.tournaments).forEach(t => t.players.forEach(p => rosterAdd(p.name))); }
   const keepTab = ui.tab; S = DB.tournaments[DB.current] || Object.values(DB.tournaments)[0]; DB.current = S.id;
   ui.draft = null; ui.round = Math.max(0, S.rounds.length-1); ui.tab = keepTab;
@@ -823,7 +825,11 @@ const CID = Math.random().toString(36).slice(2, 10);   // this device, so it can
 var sync = {room:null, es:null, state:'off', lastJSON:'', timer:null, pending:false, applying:false};
 // The organizer's database, built in so any device can join with a short code. Can be changed in developer mode.
 const DEFAULT_DB = '';
-const syncDb = () => ((DB.sync && DB.sync.db) || DEFAULT_DB).replace(/\/+$/, '');
+// The database address is kept in its own place on each device, so opening files, restoring backups or
+// switching tournaments never drops it. Only "Save" in developer mode (a deliberate change) replaces it.
+const savedDb = () => { try { return localStorage.getItem('ytm-db') || ''; } catch(e){ return ''; } };
+function setDbAddr(v){ DB.sync = {db:v}; try { localStorage.setItem('ytm-db', v); } catch(e){} }
+const syncDb = () => ((DB.sync && DB.sync.db) || savedDb() || DEFAULT_DB).replace(/\/+$/, '');
 const PIN_TTL = 30 * 60000;   // a 6-digit join code works for 30 minutes; the device keeps syncing after that
 const roomUrl = (r, sub = '') => `${syncDb()}/rooms/${r}${sub}.json`;
 const inClaude = /claude|anthropic/.test(location.hostname);
@@ -899,6 +905,7 @@ function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make();
 const RULES = '{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    "rooms": {\n      "$room": {\n        ".read": "$room.length >= 12",\n        ".write": "$room.length >= 12"\n      }\n    },\n    "codes": {\n      "$code": {\n        ".read": "$code.length == 6",\n        ".write": "$code.length == 6"\n      }\n    }\n  }\n}';
 // Developer mode: Live sync setup is hidden from regular users.
 // Turn it on or off by tapping the app title 5 times (or by opening the app with #dev at the end of the address).
+try { if (DB.sync && DB.sync.db && !localStorage.getItem('ytm-db')) localStorage.setItem('ytm-db', DB.sync.db); } catch(e){}
 let devMode = (() => { try { return localStorage.getItem('ytm-dev') === '1'; } catch(e){ return false; } })();
 function setDev(on){ devMode = on; try { localStorage.setItem('ytm-dev', on ? '1' : '0'); } catch(e){} toast(on ? 'Developer mode on' : 'Developer mode off'); }
 if (/(^|[#&])dev($|&)/.test(location.hash.slice(1))){ devMode = true; try { localStorage.setItem('ytm-dev', '1'); } catch(e){} history.replaceState(null, '', location.pathname + location.search); }
@@ -961,7 +968,7 @@ async function joinRoom(code, db){
       code = v.room;
     } catch(e){ ui.syncMsg = 'Could not reach the database. Check the internet connection.'; ui.syncErr = true; return; }
   } const m = code.match(/join=([a-z0-9]+)/i); if (m) code = m[1];
-  const dm = (db || '').match(/^(https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)|http:\/\/(127\.0\.0\.1|localhost):\d+)$/i); if (dm){ DB.sync = {db:dm[0]}; }
+  const dm = (db || '').match(/^(https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)|http:\/\/(127\.0\.0\.1|localhost):\d+)$/i); if (dm && !(DB.sync && DB.sync.db) && !savedDb()) setDbAddr(dm[0]);
   if (!/^[a-z0-9]{12,}$/i.test(code)){ ui.syncMsg = 'That is not a join code.'; ui.syncErr = true; return; }
   if (!syncDb()){ ui.syncMsg = 'Set up the database first, or open the join link from the other device.'; ui.syncErr = true; return; }
   try {
@@ -1033,7 +1040,7 @@ const actions = {
   syncSetDb: () => {
     const v = (document.getElementById('fbdb').value || '').trim().replace(/\/+$/, '');
     if (!/^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/i.test(v) && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(v)){ ui.syncMsg = 'Paste the database address: it starts with https:// and ends with firebasedatabase.app'; ui.syncErr = true; return; }
-    DB.sync = {db:v}; ui.syncMsg = 'Checking the database…'; ui.syncErr = false;
+    setDbAddr(v); ui.syncMsg = 'Checking the database…'; ui.syncErr = false;
     return fetch(roomUrl('connectiontest00', '/ping/' + CID), {method:'PUT', body:'{".sv":"timestamp"}'})
       .then(r => { if (r.status === 401 || r.status === 403) throw 'rules'; if (!r.ok) throw 'bad'; ui.syncSetup = false; ui.syncMsg = 'Database ready.'; save(); })
       .catch(e => { ui.syncMsg = e === 'rules' ? 'The database refused access. Check that you published the rules in step 3.' : 'Could not reach that database. Check the address and your internet.'; ui.syncErr = true; });
